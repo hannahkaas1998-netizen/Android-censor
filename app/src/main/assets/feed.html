@@ -126,11 +126,10 @@ body.gaming #spd,body.gaming #pace,body.gaming #pacehud,body.gaming #pacetxt,bod
 #gmcard .grp button.on{background:#7cb4ff;color:#06121f;border-color:#7cb4ff;font-weight:600}
 #gmcard textarea{width:100%;box-sizing:border-box;height:120px;background:#14141a;color:#f2f2f4;border:1px solid #33333b;border-radius:10px;padding:8px;font:inherit;font-size:13px}
 #gmcard .row{display:flex;gap:10px;margin-top:14px;justify-content:flex-end}
-#gmtap{display:none;position:absolute;left:0;top:0;right:0;bottom:0;pointer-events:auto}
-#gmcv{display:none;position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
-#gmwheelbox{display:none;position:absolute;left:50%;top:44%;width:300px;height:300px;margin:-150px 0 0 -150px;pointer-events:none}
-#gmwheel{width:300px;height:300px;border-radius:50%;box-shadow:0 0 30px rgba(0,0,0,.7);transition:transform 4.2s cubic-bezier(.15,.7,.1,1)}
-#gmpin{position:absolute;left:50%;top:-14px;margin-left:-12px;width:0;height:0;border-left:12px solid transparent;border-right:12px solid transparent;border-top:26px solid #fff;filter:drop-shadow(0 2px 4px #000)}
+#gmpads{display:none;position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 56px);transform:translateX(-50%);width:min(82vw,320px);grid-template-columns:1fr 1fr;gap:12px;pointer-events:none}
+#gmpads .pad{border:0;border-radius:18px;height:104px;opacity:.4;pointer-events:auto;transition:opacity .08s,transform .08s,box-shadow .08s}
+#gmpads.off .pad{pointer-events:none}
+#gmpads .pad.lit{opacity:1;transform:scale(1.05);box-shadow:0 0 26px currentColor}
 </style>
 </head>
 <body>
@@ -190,9 +189,12 @@ body.gaming #spd,body.gaming #pace,body.gaming #pacehud,body.gaming #pacetxt,bod
   <div id="pacetxt"></div>
   <div id="gm">
     <div id="gmedge"></div>
-    <canvas id="gmcv"></canvas>
-    <div id="gmtap"></div>
-    <div id="gmwheelbox"><canvas id="gmwheel" width="600" height="600"></canvas><div id="gmpin"></div></div>
+    <div id="gmpads" class="off">
+      <button type="button" class="pad" data-k="0" style="background:#7cb4ff;color:#7cb4ff"></button>
+      <button type="button" class="pad" data-k="1" style="background:#ff8fb1;color:#ff8fb1"></button>
+      <button type="button" class="pad" data-k="2" style="background:#ffd36b;color:#ffd36b"></button>
+      <button type="button" class="pad" data-k="3" style="background:#8be28b;color:#8be28b"></button>
+    </div>
     <div id="gmbar"><span id="gmname"></span><button id="gmend" type="button">End game</button></div>
     <div id="gmstat"></div>
     <div id="gmbig"></div>
@@ -1387,7 +1389,7 @@ body.gaming #spd,body.gaming #pace,body.gaming #pacehud,body.gaming #pacetxt,bod
   pcMenuLabels();
 
   // ======================================================================================
-  // GAMES: four games that run on top of the picture shuffle. Each ends with the same finale
+  // GAMES: four games (Edge Master, Red Light Green Light, Push Your Luck, Pattern Lock) that run on top of the picture shuffle. Each ends with the same finale
   // (your countdown video if it's switched on, otherwise a 10 second countdown and "CUM NOW").
   // ======================================================================================
   var GM = { active: false, id: '', phase: '', timers: [], raf: 0, st: null, opts: {}, flipOn: false, flipT: 0 };
@@ -1442,7 +1444,7 @@ body.gaming #spd,body.gaming #pace,body.gaming #pacehud,body.gaming #pacetxt,bod
   function gmFinale() {
     gmClear();
     GM.phase = 'finale';
-    $('gmcv').style.display = 'none'; $('gmtap').style.display = 'none'; $('gmwheelbox').style.display = 'none';
+    $('gmpads').style.display = 'none';
     shimg.style.visibility = ''; gmBlur(false); gmAct([]); gmStat(''); gmSub('');
     gmEdge('#ff8fb1');
     pcAudio();
@@ -1469,8 +1471,7 @@ body.gaming #spd,body.gaming #pace,body.gaming #pacehud,body.gaming #pacetxt,bod
   // ---------- start / stop ----------
   function gmReset() {
     gmClear();
-    $('gmcv').style.display = 'none'; $('gmtap').style.display = 'none'; $('gmwheelbox').style.display = 'none';
-    $('gmtap').onclick = null;
+    $('gmpads').style.display = 'none';
     shimg.style.visibility = ''; gmBlur(false);
     gmEdge(null); gmBig(''); gmSub(''); gmStat(''); gmAct([]);
     $('gmcard').style.display = 'none';
@@ -1485,7 +1486,7 @@ body.gaming #spd,body.gaming #pace,body.gaming #pacehud,body.gaming #pacetxt,bod
   function gmDone(title, lines) {
     gmClear();
     GM.phase = 'over';
-    $('gmcv').style.display = 'none'; $('gmtap').style.display = 'none'; $('gmwheelbox').style.display = 'none';
+    $('gmpads').style.display = 'none';
     shimg.style.visibility = ''; gmAct([]); gmBig(''); gmSub(''); gmStat(''); gmEdge(null); gmBlur(true);
     var c = $('gmcard');
     c.innerHTML = '<h3></h3><p></p><div class="row"></div>';
@@ -1667,174 +1668,148 @@ body.gaming #spd,body.gaming #pace,body.gaming #pacehud,body.gaming #pacetxt,bod
   }
 
   // ======================================================================================
-  // 3. BEAT UNVEIL
+  // 3. PUSH YOUR LUCK
   // ======================================================================================
-  GAMES.beat = {
-    name: 'Beat Unveil',
-    blurb: 'A picture hidden behind huge pixels. Tap anywhere on the beat to sharpen it; tap off the beat and it gets blocky again. Reveal them all, the beat gets faster every time.',
+  GAMES.luck = {
+    name: 'Push Your Luck',
+    blurb: 'Every push adds to the pot and speeds up the pictures, but every push also raises the chance of a bust. Bank the pot to keep it. A bust loses the pot and costs you a hands-off cool-down. Bank enough points and you earn the finale.',
     opts: [
-      { key: 'bpm', label: 'Starting beat', def: '90', ch: [['60', 'Slow'], ['90', 'Medium'], ['120', 'Fast'], ['150', 'Very fast']] },
-      { key: 'pics', label: 'Pictures to reveal', def: '5', ch: [['3', '3'], ['5', '5'], ['8', '8']] }
+      { key: 'goal', label: 'Points to bank', def: '150', ch: [['100', '100'], ['150', '150'], ['250', '250']] },
+      { key: 'risk', label: 'Risk', def: 'n', ch: [['g', 'Gentle'], ['n', 'Normal'], ['w', 'Wild']] }
     ],
     start: function (o) {
-      GM.st = { bpm: +o.bpm, pics: +o.pics, done: 0, clarity: 0.08, combo: 0, score: 0, t0: performance.now(), lastBeat: -1, lastTapBeat: -1, img: '', pulse: 0, msg: '', msgAt: 0, revealAt: 0 };
-      var cv = $('gmcv'); cv.style.display = 'block';
-      $('gmtap').style.display = 'block';
-      $('gmtap').onclick = bvTap;
-      shimg.style.visibility = 'hidden'; gmEdge(null); gmBig(''); gmAct([]);
-      bvLoop();
+      var rk = ({ g: [0.04, 0.05], n: [0.07, 0.07], w: [0.12, 0.10] })[o.risk] || [0.07, 0.07];
+      GM.st = { goal: +o.goal, banked: 0, pot: 0, k: 0, busts: 0, base: rk[0], step: rk[1], lock: false };
+      luckPlay();
     }
   };
-  function bvTap() {
-    var S = GM.st;
-    if (GM.id !== 'beat' || GM.phase !== 'play') return;
-    var per = 60000 / S.bpm, now = performance.now();
-    var off = (now - S.t0) % per, d = Math.min(off, per - off);
-    S.lastTapBeat = Math.floor((now - S.t0) / per);
-    if (d <= 130) { S.combo++; S.clarity += 0.05 + Math.min(0.03, S.combo * 0.004); S.score += 10 + S.combo; S.msg = S.combo > 2 ? 'PERFECT x' + S.combo : 'PERFECT'; }
-    else if (d <= 230) { S.combo = 0; S.clarity += 0.015; S.score += 3; S.msg = 'OK'; }
-    else { S.combo = 0; S.clarity -= 0.05; S.msg = 'MISS'; pcBuzz(60); }
-    S.msgAt = now;
-    S.clarity = Math.max(0.02, Math.min(1, S.clarity));
+  function luckChance() { var S = GM.st; return Math.min(0.65, S.base + S.step * S.k); }
+  function luckStat() {
+    var S = GM.st, c = luckChance();
+    var lvl = c < 0.15 ? 'low' : c < 0.3 ? 'medium' : c < 0.45 ? 'high' : 'extreme';
+    gmStat('Banked ' + S.banked + ' / ' + S.goal + '  \u00B7  Pot ' + S.pot + '  \u00B7  Danger: ' + lvl);
   }
-  var bvOff = document.createElement('canvas');
-  function bvLoop() {
-    GM.raf = requestAnimationFrame(bvLoop);
-    var S = GM.st, cv = $('gmcv'), c = cv.getContext('2d');
-    var W = cv.width = window.innerWidth, H = cv.height = window.innerHeight;
-    c.fillStyle = '#000'; c.fillRect(0, 0, W, H);
-    var now = performance.now(), per = 60000 / S.bpm;
-    var idx = Math.floor((now - S.t0) / per), ph = ((now - S.t0) % per) / per;
-    if (idx !== S.lastBeat) {                           // a new beat
-      S.lastBeat = idx;
-      if (GM.phase === 'play') {
-        pcBuzz(15);
-        if (PC.snd) pcTone(900, 900, 0.03, 0.15);
-        if (idx - S.lastTapBeat >= 4 && idx % 2 === 0) S.clarity = Math.max(0.02, S.clarity - 0.02);   // nobody tapping: it fades
-      }
-    }
-    var img = shimg;
-    if (!(img.complete && img.naturalWidth)) { c.fillStyle = '#aaa'; c.font = '20px sans-serif'; c.textAlign = 'center'; c.fillText('Loading...', W / 2, H / 2); return; }
-    if (S.img !== img.src) { S.img = img.src; S.clarity = 0.08; S.combo = 0; }
-    var iw = img.naturalWidth, ih = img.naturalHeight, sc = Math.min(W / iw, H / ih);
-    var dw = iw * sc, dh = ih * sc, dx = (W - dw) / 2, dy = (H - dh) / 2;
-    var blk = GM.phase === 'reveal' ? 1 : Math.round(2 + Math.pow(1 - S.clarity, 2) * 72);
-    if (blk <= 2) c.drawImage(img, dx, dy, dw, dh);
-    else {
-      bvOff.width = Math.max(1, Math.round(dw / blk)); bvOff.height = Math.max(1, Math.round(dh / blk));
-      bvOff.getContext('2d').drawImage(img, 0, 0, bvOff.width, bvOff.height);
-      c.imageSmoothingEnabled = false;
-      c.drawImage(bvOff, 0, 0, bvOff.width, bvOff.height, dx, dy, dw, dh);
-    }
-    // clarity bar and score
-    c.fillStyle = 'rgba(255,255,255,.2)'; c.fillRect(W * 0.1, H - 18, W * 0.8, 6);
-    c.fillStyle = '#ff8fb1'; c.fillRect(W * 0.1, H - 18, W * 0.8 * S.clarity, 6);
-    c.fillStyle = '#fff'; c.font = '14px sans-serif'; c.textAlign = 'center';
-    c.fillText('Revealed ' + S.done + ' / ' + S.pics + '   \u00B7   Score ' + S.score + '   \u00B7   ' + Math.round(S.bpm) + ' BPM', W / 2, 108);
-    // the beat: a ring shrinks onto the circle exactly on the beat
-    var cx = W / 2, cy = H - 90, R = 24 + 56 * (1 - ph);
-    c.lineWidth = 4; c.strokeStyle = 'rgba(255,255,255,.9)'; c.beginPath(); c.arc(cx, cy, R, 0, 6.2832); c.stroke();
-    c.strokeStyle = '#ff8fb1'; c.beginPath(); c.arc(cx, cy, 24, 0, 6.2832); c.stroke();
-    if (now - S.msgAt < 450 && S.msg) { c.fillStyle = S.msg === 'MISS' ? '#ff6b6b' : '#3ddc84'; c.font = 'bold 30px sans-serif'; c.fillText(S.msg, W / 2, H - 150); }
-    if (GM.phase === 'play' && S.clarity >= 1) {
-      GM.phase = 'reveal'; S.done++; S.score += 100; pcBuzz([100, 60, 100]);
-      gmT(function () {
-        if (S.done >= S.pics) { gmFinale(); return; }
-        S.bpm = Math.min(200, S.bpm + 8); S.t0 = performance.now(); S.lastBeat = -1; S.lastTapBeat = -1;
-        GM.phase = 'play'; S.img = ''; S.clarity = 0.08;
-        shNext();
-      }, 2500);
-    }
+  function luckPlay() {
+    var S = GM.st;
+    GM.phase = 'play'; S.lock = false;
+    gmBlur(false); gmBig(''); gmSub(S.pot + S.banked >= S.goal ? 'Bank it to finish!' : '');
+    gmEdge(S.k === 0 ? '#3ddc84' : S.k < 3 ? '#ffd36b' : '#ff9f7a');
+    luckStat();
+    gmFlip(function () { return Math.max(350, 1600 - 170 * S.k + Math.random() * 250); });
+    gmAct(S.k === 0 ? [['Push', luckPush, 'hot']] : [['Bank', luckBank, ''], ['Push', luckPush, 'hot']]);
+  }
+  function luckPush() {
+    var S = GM.st;
+    if (GM.phase !== 'play' || S.lock) return;
+    S.lock = true;
+    if (Math.random() < luckChance()) { luckBust(); return; }
+    S.k++; S.pot += 10 + 5 * S.k;
+    pcBuzz(25); pcTone(500 + 60 * S.k, 500 + 60 * S.k, 0.06, 0.2);
+    luckPlay();
+  }
+  function luckBank() {
+    var S = GM.st;
+    if (GM.phase !== 'play' || S.lock || S.pot <= 0) return;
+    S.lock = true;
+    S.banked += S.pot; S.pot = 0; S.k = 0;
+    pcBuzz([60, 40, 60]); pcTone(700, 1000, 0.15, 0.3);
+    if (S.banked >= S.goal) { gmFinale(); return; }
+    GM.phase = 'rest'; gmFlipStop(); gmAct([]);
+    gmEdge('#7cb4ff'); gmBig('BANKED', 'go'); gmSub('Easy for a moment'); luckStat();
+    gmT(luckPlay, 3000);
+  }
+  function luckBust() {
+    var S = GM.st;
+    GM.phase = 'bust'; gmFlipStop(); gmAct([]);
+    var lost = S.pot; S.pot = 0; S.k = 0; S.busts++;
+    var secs = Math.round(rnd(12, 25) * (1 + 0.1 * (S.busts - 1)));
+    gmBlur(true); gmEdge('#ff4d4d'); gmBig('BUST', 'stop'); luckStat();
+    pcBuzz([300, 100, 300]);
+    gmCountdown(secs, function (left) { gmSub((left === secs && lost ? 'Pot lost: ' + lost + '. ' : '') + 'Hands off ' + left + ' s'); }, function () {
+      pcBuzz(250); pcTone(900, 900, 0.2, 0.35); luckPlay();
+    });
   }
 
   // ======================================================================================
-  // 4. DARE WHEEL
+  // 4. PATTERN LOCK
   // ======================================================================================
-  var DARES_DEFAULT = [
-    'Very slow strokes | 30', 'As fast as you can | 15', 'Hands off | 20', 'Switch hands | 25',
-    'Edge: stop right before the end | 25', 'Eyes closed, just listen | 20', 'Light touch only | 20',
-    'Your choice, you decide | 20', 'Match the flashing pictures | 20', 'Free pass: spin again | 0'
-  ].join('\n');
-  GAMES.wheel = {
-    name: 'Dare Wheel',
-    blurb: 'Spin the wheel, do the dare until its timer runs out, spin again. The number of spins is hidden; the last spin always lands on FINISH. You can write your own dares below.',
-    opts: [{ key: 'spins', label: 'Spins (hidden)', def: '6-10', ch: [['4-6', '4-6'], ['6-10', '6-10'], ['10-15', '10-15']] }],
-    textarea: { label: 'Dares: one per line, "text | seconds"', def: DARES_DEFAULT },
+  GAMES.pattern = {
+    name: 'Pattern Lock',
+    blurb: 'Watch the pads light up, then repeat the pattern. Every level adds one more step. Clear a level and the picture unlocks for a few seconds. A wrong tap costs a life and a hands-off cool-down. Lose all your lives and you drop back a few levels.',
+    opts: [
+      { key: 'lvls', label: 'Levels to clear', def: '8', ch: [['5', '5'], ['8', '8'], ['12', '12']] },
+      { key: 'spd', label: 'Pattern speed', def: 'n', ch: [['s', 'Slow'], ['n', 'Normal'], ['f', 'Fast']] }
+    ],
     start: function (o) {
-      var p = o.spins.split('-'), a = +p[0], b = +p[1];
-      var dares = (o.text !== undefined ? o.text : DARES_DEFAULT).split('\n').map(function (l) {
-        var m = l.split('|'), t = m[0].trim(), s = parseInt(m[1], 10);
-        return t ? { t: t, s: isNaN(s) ? 20 : s } : null;
-      }).filter(Boolean);
-      if (!dares.length) dares = DARES_DEFAULT.split('\n').map(function (l) { var m = l.split('|'); return { t: m[0].trim(), s: parseInt(m[1], 10) }; });
-      GM.st = { total: a + Math.floor(Math.random() * (b - a + 1)), n: 0, dares: dares, turn: 0, segs: [] };
-      $('gmwheelbox').style.display = 'block';
-      wheelReady();
+      GM.st = { target: +o.lvls, lvl: 0, seq: [], i: 0, lives: 3, step: ({ s: 800, n: 550, f: 360 })[o.spd] || 550 };
+      $('gmpads').style.display = 'grid'; $('gmpads').className = 'off';
+      patNext();
     }
   };
-  var WHEEL_COLS = ['#7cb4ff', '#ff8fb1', '#ffd36b', '#8be28b', '#c49bff', '#ff9f7a', '#6fe0d4', '#f08be0'];
-  function wheelDraw(segs) {
-    var cv = $('gmwheel'), c = cv.getContext('2d'), n = segs.length, a = 2 * Math.PI / n, R = 300;
-    c.clearRect(0, 0, 600, 600);
-    for (var i = 0; i < n; i++) {
-      c.beginPath(); c.moveTo(R, R);
-      c.arc(R, R, R - 4, -Math.PI / 2 + i * a, -Math.PI / 2 + (i + 1) * a);
-      c.closePath();
-      c.fillStyle = segs[i].fin ? '#ff4d6d' : WHEEL_COLS[i % WHEEL_COLS.length]; c.fill();
-      c.strokeStyle = '#14141a'; c.lineWidth = 4; c.stroke();
-      c.save(); c.translate(R, R); c.rotate(-Math.PI / 2 + (i + 0.5) * a);
-      c.fillStyle = '#10131a'; c.font = 'bold 30px sans-serif'; c.textAlign = 'right'; c.textBaseline = 'middle';
-      var txt = segs[i].fin ? 'FINISH' : segs[i].t; if (txt.length > 15) txt = txt.slice(0, 14) + '\u2026';
-      c.fillText(txt, R - 26, 0); c.restore();
-    }
+  var PAD_FREQ = [330, 440, 550, 660];
+  function patStat() {
+    var S = GM.st, hearts = '';
+    for (var i = 0; i < 3; i++) hearts += i < S.lives ? '\u25CF' : '\u25CB';
+    gmStat('Level ' + S.lvl + ' / ' + S.target + '  \u00B7  Lives ' + hearts);
   }
-  function wheelReady() {
-    var S = GM.st, last = S.n + 1 >= S.total;
-    GM.phase = 'ready';
-    gmFlipStop(); gmBlur(true); gmEdge(null); gmBig(''); gmSub('');
-    gmStat('Spin ' + (S.n + 1) + (last ? '  \u00B7  last one' : ''));
-    // 8 dares for this spin; on the last spin one of them is FINISH
-    var pool = S.dares.slice(), segs = [];
-    while (segs.length < 8) {
-      if (!pool.length) pool = S.dares.slice();
-      segs.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
-    }
-    S.turn = last ? Math.floor(Math.random() * 8) : -1;
-    if (last) segs[S.turn] = { t: 'FINISH', s: 0, fin: true };
-    S.segs = segs;
-    wheelDraw(segs);
-    var w = $('gmwheel'); w.style.transition = 'none'; w.style.transform = 'rotate(0deg)';
-    $('gmwheelbox').style.display = 'block';
-    gmAct([['Spin', wheelSpin, 'hot']]);
+  function patLight(k, ms) {
+    var el = $('gmpads').children[k];
+    el.classList.add('lit'); pcTone(PAD_FREQ[k], PAD_FREQ[k], 0.15, 0.25);
+    setTimeout(function () { el.classList.remove('lit'); }, ms || 220);
   }
-  function wheelSpin() {
+  function patNext() {
     var S = GM.st;
-    if (GM.phase !== 'ready') return;
-    GM.phase = 'spin'; gmAct([]);
-    var n = S.segs.length, pick = S.turn >= 0 ? S.turn : Math.floor(Math.random() * n);
-    var segDeg = 360 / n, jitter = (Math.random() - 0.5) * segDeg * 0.7;
-    var deg = 360 * (5 + Math.floor(Math.random() * 3)) - (pick + 0.5) * segDeg + jitter;
-    var w = $('gmwheel'); void w.offsetWidth;
-    w.style.transition = 'transform 4.2s cubic-bezier(.15,.7,.1,1)';
-    w.style.transform = 'rotate(' + deg + 'deg)';
-    pcBuzz([30, 60, 30, 60, 30]);
-    gmT(function () { wheelLand(S.segs[pick]); }, 4500);
+    S.lvl++; S.seq.push(Math.floor(Math.random() * 4));
+    patShow();
   }
-  function wheelLand(d) {
+  function patShow() {
     var S = GM.st;
-    S.n++;
-    $('gmwheelbox').style.display = 'none';
-    if (d.fin) { gmFinale(); return; }
-    GM.phase = 'dare'; gmBlur(false); gmEdge('#ffd36b');
-    gmBig(d.t, 'go'); gmStat('Spin ' + S.n);
-    pcBuzz([200, 80, 200]);
-    if (d.s <= 0) { gmSub(''); gmT(wheelReady, 1800); return; }
-    var fast = /flash|double|fast as you can/i.test(d.t);
-    gmFlip(fast ? 600 : function () { return 2200 + Math.random() * 1200; });
-    gmCountdown(d.s, function (left) { gmSub(left + ' s'); }, function () {
-      gmFlipStop(); pcBuzz(250); pcTone(900, 900, 0.2, 0.35); wheelReady();
+    GM.phase = 'show'; S.i = 0;
+    $('gmpads').className = 'off';
+    gmFlipStop(); gmBlur(true); gmEdge(null); gmBig('Watch', ''); gmSub(''); gmAct([]); patStat();
+    var gap = S.step + 180;
+    S.seq.forEach(function (k, n) { gmT(function () { patLight(k, S.step - 80); }, 900 + n * gap); });
+    gmT(function () { GM.phase = 'input'; $('gmpads').className = ''; gmBig('Your turn', 'go'); }, 900 + S.seq.length * gap);
+  }
+  function patTap(k) {
+    var S = GM.st;
+    if (GM.id !== 'pattern' || GM.phase !== 'input') return;
+    patLight(k, 160);
+    if (k !== S.seq[S.i]) { patFail(); return; }
+    S.i++;
+    if (S.i >= S.seq.length) patWin();
+  }
+  function patWin() {
+    var S = GM.st;
+    GM.phase = 'reward'; $('gmpads').className = 'off';
+    pcBuzz([60, 40, 60]);
+    if (S.lvl >= S.target) { gmT(gmFinale, 500); return; }
+    gmBlur(false); gmEdge('#3ddc84'); gmBig('UNLOCKED', 'go');
+    gmFlip(function () { return 1500 + Math.random() * 800; });
+    gmCountdown(4 + Math.min(8, S.lvl), function (left) { gmSub(left + ' s'); }, function () {
+      gmFlipStop(); patNext();
     });
   }
+  function patFail() {
+    var S = GM.st;
+    GM.phase = 'fail'; $('gmpads').className = 'off';
+    S.lives--; pcBuzz([300, 100, 300]); pcTone(150, 110, 0.35, 0.35);
+    gmBlur(true); gmEdge('#ff4d4d'); gmBig('WRONG', 'stop'); patStat();
+    if (S.lives <= 0) {                                  // out of lives: a long cool-down and back a few levels
+      S.lives = 3; S.lvl = Math.max(0, S.lvl - 4); S.seq = S.seq.slice(0, S.lvl);
+      gmCountdown(30, function (left) { gmSub('No lives left. Hands off ' + left + ' s'); }, function () {
+        pcBuzz(250); patNext();
+      });
+      return;
+    }
+    gmCountdown(10, function (left) { gmSub('Hands off ' + left + ' s, same pattern again'); }, function () {
+      pcBuzz(250); patShow();
+    });
+  }
+  $('gmpads').addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('.pad') : null;
+    if (b) patTap(+b.getAttribute('data-k'));
+  });
 
   // ---------- the Games screen ----------
   function gmRenderHub() {
