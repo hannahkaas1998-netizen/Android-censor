@@ -90,6 +90,47 @@ select{flex:0 0 auto;max-width:42%}
 #vprev{left:10px;top:50%}
 #vnext{right:10px;top:50%}
 #vcount{position:absolute;bottom:calc(env(safe-area-inset-bottom) + 14px);left:0;right:0;text-align:center;color:#ddd;font-size:14px;pointer-events:none}
+/* ---- games ---- */
+#gamesbtn{font:inherit}
+#ghub{display:none;position:fixed;left:0;top:0;right:0;bottom:0;z-index:25;background:rgba(0,0,0,.88);overflow:auto;-webkit-overflow-scrolling:touch}
+#ghub .gpanel{max-width:480px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 16px) 16px 40px}
+#ghub h2{margin:0 0 4px;font-size:22px}
+#ghub .gcard{background:#1c1c22;border:1px solid #33333b;border-radius:14px;padding:14px;margin:12px 0}
+#ghub .gcard h3{margin:0 0 4px;font-size:17px}
+#ghub .gcard p{margin:0 0 10px;font-size:13px;color:#b6b6c0;line-height:1.4}
+#gnote{font-size:13px;color:#ffb36b;min-height:18px;margin:6px 0}
+.gbtn{font:inherit;font-size:19px;font-weight:700;color:#06121f;background:#7cb4ff;border:0;border-radius:28px;padding:15px 30px;pointer-events:auto}
+.gbtn.hot{background:#ff8fb1;color:#2a0614}
+.gbtn.sm{font-size:14px;padding:9px 16px}
+.gbtn.ghost{background:#2a2a32;color:#f2f2f4}
+#gm{display:none;position:absolute;left:0;top:0;right:0;bottom:0;z-index:7;pointer-events:none;color:#fff}
+body.gaming #gm{display:block}
+body.gaming #spd,body.gaming #pace,body.gaming #pacehud,body.gaming #pacetxt,body.gaming #shsubs{display:none !important}
+#gmedge{position:absolute;left:0;top:0;right:0;bottom:0;transition:box-shadow .3s}
+#gmbar{position:absolute;top:calc(env(safe-area-inset-top) + 10px);left:0;right:0;display:flex;justify-content:center;align-items:center;gap:10px}
+#gmname{font-size:14px;font-weight:700;background:rgba(0,0,0,.55);border-radius:14px;padding:6px 12px}
+#gmend{font:inherit;font-size:13px;color:#fff;background:rgba(60,60,70,.9);border:0;border-radius:14px;padding:6px 12px;pointer-events:auto}
+#gmstat{position:absolute;top:calc(env(safe-area-inset-top) + 52px);left:0;right:0;text-align:center;font-size:14px;text-shadow:0 1px 6px #000}
+#gmbig{position:absolute;left:0;right:0;top:32%;text-align:center;font-size:54px;font-weight:800;line-height:1.1;text-shadow:0 2px 12px #000;padding:0 14px}
+#gmbig.go{color:#3ddc84}#gmbig.stop{color:#ff6b6b}
+#gmbig.now{color:#ff8fb1;font-size:44px;animation:pn .5s ease-in-out infinite alternate}
+#gmbig.cd{font-size:96px;color:#fff}
+#gmsub{position:absolute;left:0;right:0;top:calc(32% + 74px);text-align:center;font-size:22px;text-shadow:0 1px 8px #000;padding:0 14px}
+#gmact{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 34px);display:flex;justify-content:center;gap:12px}
+#gmcard{display:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(92vw,420px);max-height:86vh;overflow:auto;background:rgba(18,18,22,.97);border-radius:16px;padding:16px;pointer-events:auto}
+#gmcard h3{margin:0 0 6px;font-size:20px}
+#gmcard p{margin:0 0 10px;font-size:13px;color:#b6b6c0;line-height:1.4}
+#gmcard .lbl{font-size:12px;color:#a5a5b0;margin:10px 0 4px}
+#gmcard .grp{display:flex;flex-wrap:wrap;gap:6px}
+#gmcard .grp button{font:inherit;font-size:14px;color:#f2f2f4;background:#232329;border:1px solid #33333b;border-radius:14px;padding:7px 12px}
+#gmcard .grp button.on{background:#7cb4ff;color:#06121f;border-color:#7cb4ff;font-weight:600}
+#gmcard textarea{width:100%;box-sizing:border-box;height:120px;background:#14141a;color:#f2f2f4;border:1px solid #33333b;border-radius:10px;padding:8px;font:inherit;font-size:13px}
+#gmcard .row{display:flex;gap:10px;margin-top:14px;justify-content:flex-end}
+#gmtap{display:none;position:absolute;left:0;top:0;right:0;bottom:0;pointer-events:auto}
+#gmcv{display:none;position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
+#gmwheelbox{display:none;position:absolute;left:50%;top:44%;width:300px;height:300px;margin:-150px 0 0 -150px;pointer-events:none}
+#gmwheel{width:300px;height:300px;border-radius:50%;box-shadow:0 0 30px rgba(0,0,0,.7);transition:transform 4.2s cubic-bezier(.15,.7,.1,1)}
+#gmpin{position:absolute;left:50%;top:-14px;margin-left:-12px;width:0;height:0;border-left:12px solid transparent;border-right:12px solid transparent;border-top:26px solid #fff;filter:drop-shadow(0 2px 4px #000)}
 </style>
 </head>
 <body>
@@ -107,6 +148,7 @@ select{flex:0 0 auto;max-width:42%}
     <label><input type="checkbox" id="ca"> Albums</label>
     <label><input type="checkbox" id="ct" checked> Text-only posts</label>
     <button id="shufbtn" type="button">Shuffle</button>
+    <button id="gamesbtn" type="button">Games</button>
   </div>
 </header>
 <div id="note"></div>
@@ -114,6 +156,12 @@ select{flex:0 0 auto;max-width:42%}
 <div id="msg"></div>
 <div id="more"></div>
 <div id="viewer"><img id="vimg" alt=""><video id="vvid" controls playsinline loop></video><div id="vmsg"></div><a id="vpost" href="#">Open post</a><button id="vclose">&#10005;</button><button id="vsave">Save</button><button id="vsaveall">Save all</button><button id="vprev">&#8249;</button><button id="vnext">&#8250;</button><div id="vcount"></div></div>
+<div id="ghub"><div class="gpanel">
+  <h2>Games</h2>
+  <div id="gnote"></div>
+  <div id="glist"></div>
+  <div style="text-align:center;margin-top:16px"><button id="gclose" type="button" class="gbtn sm ghost">Close</button></div>
+</div></div>
 <div id="shuf">
   <div id="shstage"><img id="shimg" alt=""></div>
   <div id="shtop"><button id="shclose" type="button">&#10005;</button><span class="sp"></span><button id="shsubs" type="button">Subreddits</button><button id="shsave" type="button">Save</button></div>
@@ -134,12 +182,24 @@ select{flex:0 0 auto;max-width:42%}
         <button type="button" data-c="none">None</button><button type="button" data-c="0-5">0-5</button><button type="button" data-c="5-10">5-10</button><button type="button" data-c="10-15">10-15</button><button type="button" data-c="15-20">15-20</button><button type="button" data-c="20-30">20-30</button>
       </div>
       <button type="button" id="pacego" class="go">Start</button>
-      <div class="hint">build 10</div>
+      <div class="hint">build 11</div>
     </div>
     <button id="pacebtn" type="button">Pace</button>
   </div>
   <div id="pacehud"><div id="pacetrack"><div id="pacedot"></div></div></div>
   <div id="pacetxt"></div>
+  <div id="gm">
+    <div id="gmedge"></div>
+    <canvas id="gmcv"></canvas>
+    <div id="gmtap"></div>
+    <div id="gmwheelbox"><canvas id="gmwheel" width="600" height="600"></canvas><div id="gmpin"></div></div>
+    <div id="gmbar"><span id="gmname"></span><button id="gmend" type="button">End game</button></div>
+    <div id="gmstat"></div>
+    <div id="gmbig"></div>
+    <div id="gmsub"></div>
+    <div id="gmact"></div>
+    <div id="gmcard"></div>
+  </div>
   <div id="cdvid"><video id="cdv" playsinline preload="auto"></video><div id="cdtap">Tap to play</div></div>
   <div id="shcap"></div>
   <div id="shmsg"></div>
@@ -1007,6 +1067,7 @@ select{flex:0 0 auto;max-width:42%}
   }
   function closeShuffle(fromPop) {
     if (!SH.open) return;
+    if (GM.active) gmQuit();
     SH.open = false;
     shuf.style.display = 'none';
     shpanel.style.display = 'none';
@@ -1028,9 +1089,10 @@ select{flex:0 0 auto;max-width:42%}
   }, { passive: true });
   shuf.addEventListener('touchend', function (e) {
     var t = e.changedTouches[0], dx = t.clientX - stx, dy = t.clientY - sty;
-    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) { swiped = true; if (dx < 0) shNext(); else shPrev(); }
+    if (!GM.active && Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) { swiped = true; if (dx < 0) shNext(); else shPrev(); }
   }, { passive: true });
   $('shstage').addEventListener('click', function (e) {
+    if (GM.active) return;
     if (swiped) { swiped = false; return; }
     if (e.clientX / window.innerWidth < 0.3) shPrev(); else shNext();
   });
@@ -1066,7 +1128,7 @@ select{flex:0 0 auto;max-width:42%}
   function spInterval() { return SPEEDS[SP.mode] || 0; }
   function spSchedule() {
     clearTimeout(SP.timer);
-    if (SP.mode === 'off' || !SH.open || shpanel.style.display === 'block' || document.hidden) return;
+    if (GM.active || SP.mode === 'off' || !SH.open || shpanel.style.display === 'block' || document.hidden) return;
     SP.timer = setTimeout(function () { if (SH.open) shNext(); }, spInterval());
   }
   function spLabel() {
@@ -1233,11 +1295,11 @@ select{flex:0 0 auto;max-width:42%}
     $('cdvid').style.display = 'none';
     $('cdtap').style.display = 'none';
   }
-  $('cdv').addEventListener('ended', function () { pcVidClose(); pcStop(); });
+  $('cdv').addEventListener('ended', function () { pcVidClose(); pcStop(); if (window.gmVideoDone) window.gmVideoDone(); });
   $('cdvid').addEventListener('click', function () {
     var v = $('cdv');
     if ($('cdtap').style.display === 'block') { $('cdtap').style.display = 'none'; v.play(); }
-    else { pcVidClose(); pcStop(); }                    // tap while it plays = stop everything
+    else { pcVidClose(); pcStop(); if (window.gmVideoDone) window.gmVideoDone(); }       // tap while it plays = stop everything
   });
   function pcSetText(txt, cls) {
     var t = $('pacetxt');
@@ -1323,6 +1385,479 @@ select{flex:0 0 auto;max-width:42%}
   $('pace').addEventListener('click', function (e) { e.stopPropagation(); });
   $('pace').addEventListener('touchend', function (e) { e.stopPropagation(); });
   pcMenuLabels();
+
+  // ======================================================================================
+  // GAMES: four games that run on top of the picture shuffle. Each ends with the same finale
+  // (your countdown video if it's switched on, otherwise a 10 second countdown and "CUM NOW").
+  // ======================================================================================
+  var GM = { active: false, id: '', phase: '', timers: [], raf: 0, st: null, opts: {}, flipOn: false, flipT: 0 };
+  var GMSAVE = {};
+  try { GMSAVE = JSON.parse(localStorage.getItem('shuf_gm') || '{}') || {}; } catch (e) {}
+  function gmSave() { try { localStorage.setItem('shuf_gm', JSON.stringify(GMSAVE)); } catch (e) {} }
+  function rnd(a, b) { return a + Math.random() * (b - a); }
+  function gmT(fn, ms) { var id = setTimeout(fn, ms); GM.timers.push(id); return id; }
+  function gmClear() {
+    GM.timers.forEach(function (t) { clearTimeout(t); clearInterval(t); });
+    GM.timers = []; GM.flipOn = false; clearTimeout(GM.flipT);
+    cancelAnimationFrame(GM.raf);
+  }
+  function gmBlur(on) { shimg.style.filter = on ? 'blur(26px) brightness(.7)' : ''; }
+  function gmEdge(col) { $('gmedge').style.boxShadow = col ? 'inset 0 0 0 8px ' + col + ', inset 0 0 70px 12px ' + col : 'none'; }
+  function gmBig(t, cls) { var e = $('gmbig'); e.textContent = t || ''; e.className = cls || ''; }
+  function gmSub(t) { $('gmsub').textContent = t || ''; }
+  function gmStat(t) { $('gmstat').textContent = t || ''; }
+  function gmAct(list) {                                  // list of [label, handler, class]
+    var box = $('gmact'); box.innerHTML = '';
+    (list || []).forEach(function (b) {
+      var el = document.createElement('button');
+      el.type = 'button'; el.className = 'gbtn ' + (b[2] || ''); el.textContent = b[0];
+      el.addEventListener('click', b[1]);
+      box.appendChild(el);
+    });
+  }
+  // flips the pictures on its own; [ms] can be a number or a function giving the next delay
+  function gmFlipStop() { GM.flipOn = false; clearTimeout(GM.flipT); }
+  function gmFlip(ms) {
+    gmFlipStop(); GM.flipOn = true;
+    (function tick() {
+      if (!GM.flipOn || !GM.active) return;
+      shNext();
+      GM.flipT = setTimeout(tick, typeof ms === 'function' ? ms() : ms);
+    })();
+  }
+  // counts down whole seconds: each(left) every second, done() at zero
+  function gmCountdown(secs, each, done) {
+    var left = Math.max(1, Math.round(secs));
+    each(left);
+    (function tick() {
+      if (!GM.active) return;
+      left--;
+      if (left <= 0) { done(); return; }
+      each(left);
+      gmT(tick, 1000);
+    })();
+  }
+
+  // ---------- shared finale ----------
+  function gmFinale() {
+    gmClear();
+    GM.phase = 'finale';
+    $('gmcv').style.display = 'none'; $('gmtap').style.display = 'none'; $('gmwheelbox').style.display = 'none';
+    shimg.style.visibility = ''; gmBlur(false); gmAct([]); gmStat(''); gmSub('');
+    gmEdge('#ff8fb1');
+    pcAudio();
+    pcCfg().then(function () {
+      if (!GM.active) return;
+      if (PC.vid) {
+        pcVidLoad().then(function () {
+          if (!GM.active) return;
+          if (PC.vidOk) { gmBig(''); pcVidPlay(); } else gmFinaleText();
+        });
+      } else gmFinaleText();
+    });
+  }
+  function gmFinaleText() {
+    gmFlip(450);                                         // pictures flash by during the last seconds
+    gmCountdown(10, function (n) { gmBig(String(n), 'cd'); pcBuzz(50); pcCountSound(n); }, function () {
+      gmFlipStop();
+      gmBig('CUM NOW', 'now'); pcBuzz([300, 100, 300, 100, 700]); pcFinalSound();
+      gmT(function () { gmDone('Finished'); }, 6000);
+    });
+  }
+  window.gmVideoDone = function () { if (GM.active && GM.phase === 'finale') gmDone('Finished'); };
+
+  // ---------- start / stop ----------
+  function gmReset() {
+    gmClear();
+    $('gmcv').style.display = 'none'; $('gmtap').style.display = 'none'; $('gmwheelbox').style.display = 'none';
+    $('gmtap').onclick = null;
+    shimg.style.visibility = ''; gmBlur(false);
+    gmEdge(null); gmBig(''); gmSub(''); gmStat(''); gmAct([]);
+    $('gmcard').style.display = 'none';
+  }
+  function gmQuit() {                                    // leave the game, back to the plain picture shuffle
+    gmReset();
+    pcVidClose();
+    GM.active = false; GM.phase = '';
+    document.body.classList.remove('gaming');
+    if (SH.open && !shimg.getAttribute('src')) shNext();
+  }
+  function gmDone(title, lines) {
+    gmClear();
+    GM.phase = 'over';
+    $('gmcv').style.display = 'none'; $('gmtap').style.display = 'none'; $('gmwheelbox').style.display = 'none';
+    shimg.style.visibility = ''; gmAct([]); gmBig(''); gmSub(''); gmStat(''); gmEdge(null); gmBlur(true);
+    var c = $('gmcard');
+    c.innerHTML = '<h3></h3><p></p><div class="row"></div>';
+    c.querySelector('h3').textContent = title || 'Game over';
+    c.querySelector('p').textContent = lines || '';
+    var row = c.querySelector('.row');
+    var again = document.createElement('button'); again.type = 'button'; again.className = 'gbtn sm'; again.textContent = 'Play again';
+    again.addEventListener('click', function () { gmSetup(GM.id); });
+    var close = document.createElement('button'); close.type = 'button'; close.className = 'gbtn sm ghost'; close.textContent = 'Back to pictures';
+    close.addEventListener('click', gmQuit);
+    row.appendChild(close); row.appendChild(again);
+    c.style.display = 'block';
+  }
+
+  // ---------- setup card ----------
+  function gmSetup(id) {
+    var g = GAMES[id];
+    gmReset();
+    GM.id = id; GM.active = true; GM.phase = 'setup';
+    document.body.classList.add('gaming');
+    $('gmname').textContent = g.name;
+    gmBlur(true);
+    var o = GMSAVE[id] || (GMSAVE[id] = {});
+    g.opts.forEach(function (op) { if (o[op.key] === undefined) o[op.key] = op.def; });
+    var c = $('gmcard');
+    c.innerHTML = '';
+    var h = document.createElement('h3'); h.textContent = g.name; c.appendChild(h);
+    var p = document.createElement('p'); p.textContent = g.blurb; c.appendChild(p);
+    g.opts.forEach(function (op) {
+      var l = document.createElement('div'); l.className = 'lbl'; l.textContent = op.label; c.appendChild(l);
+      var grp = document.createElement('div'); grp.className = 'grp'; c.appendChild(grp);
+      op.ch.forEach(function (ch) {
+        var b = document.createElement('button'); b.type = 'button'; b.textContent = ch[1];
+        b.className = o[op.key] === ch[0] ? 'on' : '';
+        b.addEventListener('click', function () {
+          o[op.key] = ch[0]; gmSave();
+          Array.prototype.forEach.call(grp.children, function (x) { x.className = ''; });
+          b.className = 'on';
+        });
+        grp.appendChild(b);
+      });
+    });
+    var ta = null;
+    if (g.textarea) {
+      var l2 = document.createElement('div'); l2.className = 'lbl'; l2.textContent = g.textarea.label; c.appendChild(l2);
+      ta = document.createElement('textarea');
+      ta.value = o.text !== undefined ? o.text : g.textarea.def;
+      ta.addEventListener('input', function () { o.text = ta.value; gmSave(); });
+      c.appendChild(ta);
+    }
+    var row = document.createElement('div'); row.className = 'row'; c.appendChild(row);
+    var back = document.createElement('button'); back.type = 'button'; back.className = 'gbtn sm ghost'; back.textContent = 'Back';
+    back.addEventListener('click', gmQuit);
+    var go = document.createElement('button'); go.type = 'button'; go.className = 'gbtn sm hot'; go.textContent = 'Start';
+    go.addEventListener('click', function () { gmBegin(); });
+    row.appendChild(back); row.appendChild(go);
+    c.style.display = 'block';
+  }
+  function gmBegin() {
+    var g = GAMES[GM.id];
+    $('gmcard').style.display = 'none';
+    gmBlur(false);
+    GM.opts = GMSAVE[GM.id];
+    GM.phase = 'play';
+    pcAudio();                                           // sound must be unlocked inside this tap
+    if (window.speechSynthesis) { try { window.speechSynthesis.speak(new SpeechSynthesisUtterance('')); } catch (e) {} }
+    pcCfg();                                             // vibration / sound / video choices from the main menu
+    if (!shimg.getAttribute('src')) shNext();
+    g.start(GM.opts);
+  }
+  $('gmend').addEventListener('click', gmQuit);
+
+  var GAMES = {};
+
+  // ======================================================================================
+  // 1. EDGE MASTER
+  // ======================================================================================
+  GAMES.edge = {
+    name: 'Edge Master',
+    blurb: 'Pictures flash by. Tap "I\'m close!" when you are about to go over the edge, then hands off until the cool-down ends. Reach the number of edges to earn the finale. Tapping too soon after a cool-down costs 10 extra seconds.',
+    opts: [
+      { key: 'edges', label: 'Edges needed', def: 'r', ch: [['3', '3'], ['5', '5'], ['8', '8'], ['r', 'Random 3-8 (hidden)']] },
+      { key: 'cool', label: 'Cool-down', def: 'm', ch: [['s', 'Short'], ['m', 'Medium'], ['l', 'Long']] }
+    ],
+    start: function (o) {
+      GM.st = { n: 0, target: o.edges === 'r' ? 3 + Math.floor(Math.random() * 6) : +o.edges, hidden: o.edges === 'r', since: Date.now(), best: 0 };
+      edgePlay();
+    }
+  };
+  function edgeStat() { var S = GM.st; gmStat('Edges: ' + S.n + (S.hidden ? '' : ' / ' + S.target)); }
+  function edgePlay() {
+    var S = GM.st;
+    GM.phase = 'play'; S.since = Date.now();
+    gmBlur(false); gmEdge('#3ddc84'); gmBig(''); gmSub('');
+    edgeStat();
+    gmFlip(function () { return 1800 + Math.random() * 1600; });
+    gmAct([["I'm close!", edgeClose, 'hot']]);
+  }
+  function edgeClose() {
+    var S = GM.st;
+    if (GM.phase !== 'play') return;
+    GM.phase = 'hold'; gmFlipStop(); gmAct([]);
+    var span = Date.now() - S.since;
+    S.best = Math.max(S.best, span);
+    var early = span < 20000;
+    var rng = ({ s: [15, 30], m: [25, 50], l: [40, 80] })[GM.opts.cool] || [25, 50];
+    var secs = Math.round(rnd(rng[0], rng[1]) * (1 + 0.08 * S.n) + (early ? 10 : 0));
+    S.n++;
+    edgeStat();
+    gmBlur(true); gmEdge('#ff4d4d'); gmBig('HANDS OFF', 'stop');
+    pcBuzz([120, 80, 120]);
+    gmCountdown(secs, function (left) { gmSub((early && left === secs ? 'Too soon: +10 s. ' : '') + left + ' s'); }, function () {
+      pcBuzz(250); pcTone(900, 900, 0.2, 0.35);
+      if (S.n >= S.target) gmFinale(); else edgePlay();
+    });
+  }
+
+  // ======================================================================================
+  // 2. RED LIGHT, GREEN LIGHT
+  // ======================================================================================
+  GAMES.rlgl = {
+    name: 'Red Light, Green Light',
+    blurb: 'Green: go, the pictures speed along. Red: stop at once and tap "I\'ve stopped" before the window closes. Miss it and you get a strike, three strikes and there is a punishment. The game length is hidden.',
+    opts: [
+      { key: 'len', label: 'Game length (hidden)', def: '5-10', ch: [['3-5', '3-5 min'], ['5-10', '5-10 min'], ['10-15', '10-15 min']] },
+      { key: 'diff', label: 'Time to confirm a stop', def: 'n', ch: [['e', 'Easy 3 s'], ['n', 'Normal 2 s'], ['h', 'Hard 1.2 s']] }
+    ],
+    start: function (o) {
+      var p = o.len.split('-'), a = +p[0], b = +p[1];
+      GM.st = { dur: (a + Math.random() * (b - a)) * 60000, t0: Date.now(), streak: 0, best: 0, strikes: 0, stops: 0, win: ({ e: 3000, n: 2000, h: 1200 })[o.diff] || 2000, ok: false, redAt: 0 };
+      rlGreen();
+    }
+  };
+  function rlProg() { var S = GM.st; return Math.min(1, (Date.now() - S.t0) / S.dur); }
+  function rlStat() {
+    var S = GM.st, dots = '';
+    for (var i = 0; i < 3; i++) dots += i < S.strikes ? '\u25CF' : '\u25CB';
+    gmStat('Streak ' + S.streak + '  \u00B7  Best ' + S.best + '  \u00B7  Strikes ' + dots);
+  }
+  function rlGreen() {
+    var S = GM.st;
+    if (Date.now() - S.t0 >= S.dur) { gmFinale(); return; }
+    GM.phase = 'green';
+    var p = rlProg();
+    gmBlur(false); gmEdge('#3ddc84'); gmBig('GO', 'go'); gmSub(''); gmAct([]); rlStat();
+    gmFlip(function () { return Math.max(450, 1300 - 800 * p + Math.random() * 300); });
+    pcBuzz(40);
+    gmT(rlRed, rnd(6, 20) * 1000 * (1 - 0.4 * p));
+  }
+  function rlRed() {
+    var S = GM.st;
+    GM.phase = 'red'; S.ok = false; S.redAt = Date.now();
+    gmFlipStop(); gmBlur(true); gmEdge('#ff4d4d'); gmBig('STOP', 'stop'); gmSub('Tap when your hands are off');
+    gmAct([["I've stopped", rlConfirm, 'hot']]);
+    pcBuzz([100, 60, 100]);
+    GM.winT = gmT(rlMiss, S.win);
+  }
+  function rlConfirm() {
+    var S = GM.st;
+    if (GM.phase !== 'red' || S.ok) return;
+    S.ok = true; clearTimeout(GM.winT);
+    S.streak++; S.stops++; S.best = Math.max(S.best, S.streak);
+    gmSub('Good. Stay still.'); gmAct([]); rlStat();
+    gmT(rlGreen, Math.max(1200, rnd(3, 9) * 1000 - (Date.now() - S.redAt)));
+  }
+  function rlMiss() {
+    var S = GM.st;
+    if (GM.phase !== 'red' || S.ok) return;
+    S.streak = 0; S.strikes++; gmAct([]);
+    pcBuzz(400);
+    if (S.strikes >= 3) {
+      S.strikes = 0; S.dur += 30000; GM.phase = 'punish';
+      gmBig('PUNISHMENT', 'stop'); rlStat();
+      gmCountdown(30, function (left) { gmSub('Hands off for ' + left + ' s'); }, function () { rlGreen(); });
+    } else {
+      gmSub('Too slow! Strike ' + S.strikes); rlStat();
+      gmT(rlGreen, rnd(3, 6) * 1000);
+    }
+  }
+
+  // ======================================================================================
+  // 3. BEAT UNVEIL
+  // ======================================================================================
+  GAMES.beat = {
+    name: 'Beat Unveil',
+    blurb: 'A picture hidden behind huge pixels. Tap anywhere on the beat to sharpen it; tap off the beat and it gets blocky again. Reveal them all, the beat gets faster every time.',
+    opts: [
+      { key: 'bpm', label: 'Starting beat', def: '90', ch: [['60', 'Slow'], ['90', 'Medium'], ['120', 'Fast'], ['150', 'Very fast']] },
+      { key: 'pics', label: 'Pictures to reveal', def: '5', ch: [['3', '3'], ['5', '5'], ['8', '8']] }
+    ],
+    start: function (o) {
+      GM.st = { bpm: +o.bpm, pics: +o.pics, done: 0, clarity: 0.08, combo: 0, score: 0, t0: performance.now(), lastBeat: -1, lastTapBeat: -1, img: '', pulse: 0, msg: '', msgAt: 0, revealAt: 0 };
+      var cv = $('gmcv'); cv.style.display = 'block';
+      $('gmtap').style.display = 'block';
+      $('gmtap').onclick = bvTap;
+      shimg.style.visibility = 'hidden'; gmEdge(null); gmBig(''); gmAct([]);
+      bvLoop();
+    }
+  };
+  function bvTap() {
+    var S = GM.st;
+    if (GM.id !== 'beat' || GM.phase !== 'play') return;
+    var per = 60000 / S.bpm, now = performance.now();
+    var off = (now - S.t0) % per, d = Math.min(off, per - off);
+    S.lastTapBeat = Math.floor((now - S.t0) / per);
+    if (d <= 130) { S.combo++; S.clarity += 0.05 + Math.min(0.03, S.combo * 0.004); S.score += 10 + S.combo; S.msg = S.combo > 2 ? 'PERFECT x' + S.combo : 'PERFECT'; }
+    else if (d <= 230) { S.combo = 0; S.clarity += 0.015; S.score += 3; S.msg = 'OK'; }
+    else { S.combo = 0; S.clarity -= 0.05; S.msg = 'MISS'; pcBuzz(60); }
+    S.msgAt = now;
+    S.clarity = Math.max(0.02, Math.min(1, S.clarity));
+  }
+  var bvOff = document.createElement('canvas');
+  function bvLoop() {
+    GM.raf = requestAnimationFrame(bvLoop);
+    var S = GM.st, cv = $('gmcv'), c = cv.getContext('2d');
+    var W = cv.width = window.innerWidth, H = cv.height = window.innerHeight;
+    c.fillStyle = '#000'; c.fillRect(0, 0, W, H);
+    var now = performance.now(), per = 60000 / S.bpm;
+    var idx = Math.floor((now - S.t0) / per), ph = ((now - S.t0) % per) / per;
+    if (idx !== S.lastBeat) {                           // a new beat
+      S.lastBeat = idx;
+      if (GM.phase === 'play') {
+        pcBuzz(15);
+        if (PC.snd) pcTone(900, 900, 0.03, 0.15);
+        if (idx - S.lastTapBeat >= 4 && idx % 2 === 0) S.clarity = Math.max(0.02, S.clarity - 0.02);   // nobody tapping: it fades
+      }
+    }
+    var img = shimg;
+    if (!(img.complete && img.naturalWidth)) { c.fillStyle = '#aaa'; c.font = '20px sans-serif'; c.textAlign = 'center'; c.fillText('Loading...', W / 2, H / 2); return; }
+    if (S.img !== img.src) { S.img = img.src; S.clarity = 0.08; S.combo = 0; }
+    var iw = img.naturalWidth, ih = img.naturalHeight, sc = Math.min(W / iw, H / ih);
+    var dw = iw * sc, dh = ih * sc, dx = (W - dw) / 2, dy = (H - dh) / 2;
+    var blk = GM.phase === 'reveal' ? 1 : Math.round(2 + Math.pow(1 - S.clarity, 2) * 72);
+    if (blk <= 2) c.drawImage(img, dx, dy, dw, dh);
+    else {
+      bvOff.width = Math.max(1, Math.round(dw / blk)); bvOff.height = Math.max(1, Math.round(dh / blk));
+      bvOff.getContext('2d').drawImage(img, 0, 0, bvOff.width, bvOff.height);
+      c.imageSmoothingEnabled = false;
+      c.drawImage(bvOff, 0, 0, bvOff.width, bvOff.height, dx, dy, dw, dh);
+    }
+    // clarity bar and score
+    c.fillStyle = 'rgba(255,255,255,.2)'; c.fillRect(W * 0.1, H - 18, W * 0.8, 6);
+    c.fillStyle = '#ff8fb1'; c.fillRect(W * 0.1, H - 18, W * 0.8 * S.clarity, 6);
+    c.fillStyle = '#fff'; c.font = '14px sans-serif'; c.textAlign = 'center';
+    c.fillText('Revealed ' + S.done + ' / ' + S.pics + '   \u00B7   Score ' + S.score + '   \u00B7   ' + Math.round(S.bpm) + ' BPM', W / 2, 108);
+    // the beat: a ring shrinks onto the circle exactly on the beat
+    var cx = W / 2, cy = H - 90, R = 24 + 56 * (1 - ph);
+    c.lineWidth = 4; c.strokeStyle = 'rgba(255,255,255,.9)'; c.beginPath(); c.arc(cx, cy, R, 0, 6.2832); c.stroke();
+    c.strokeStyle = '#ff8fb1'; c.beginPath(); c.arc(cx, cy, 24, 0, 6.2832); c.stroke();
+    if (now - S.msgAt < 450 && S.msg) { c.fillStyle = S.msg === 'MISS' ? '#ff6b6b' : '#3ddc84'; c.font = 'bold 30px sans-serif'; c.fillText(S.msg, W / 2, H - 150); }
+    if (GM.phase === 'play' && S.clarity >= 1) {
+      GM.phase = 'reveal'; S.done++; S.score += 100; pcBuzz([100, 60, 100]);
+      gmT(function () {
+        if (S.done >= S.pics) { gmFinale(); return; }
+        S.bpm = Math.min(200, S.bpm + 8); S.t0 = performance.now(); S.lastBeat = -1; S.lastTapBeat = -1;
+        GM.phase = 'play'; S.img = ''; S.clarity = 0.08;
+        shNext();
+      }, 2500);
+    }
+  }
+
+  // ======================================================================================
+  // 4. DARE WHEEL
+  // ======================================================================================
+  var DARES_DEFAULT = [
+    'Very slow strokes | 30', 'As fast as you can | 15', 'Hands off | 20', 'Switch hands | 25',
+    'Edge: stop right before the end | 25', 'Eyes closed, just listen | 20', 'Light touch only | 20',
+    'Your choice, you decide | 20', 'Match the flashing pictures | 20', 'Free pass: spin again | 0'
+  ].join('\n');
+  GAMES.wheel = {
+    name: 'Dare Wheel',
+    blurb: 'Spin the wheel, do the dare until its timer runs out, spin again. The number of spins is hidden; the last spin always lands on FINISH. You can write your own dares below.',
+    opts: [{ key: 'spins', label: 'Spins (hidden)', def: '6-10', ch: [['4-6', '4-6'], ['6-10', '6-10'], ['10-15', '10-15']] }],
+    textarea: { label: 'Dares: one per line, "text | seconds"', def: DARES_DEFAULT },
+    start: function (o) {
+      var p = o.spins.split('-'), a = +p[0], b = +p[1];
+      var dares = (o.text !== undefined ? o.text : DARES_DEFAULT).split('\n').map(function (l) {
+        var m = l.split('|'), t = m[0].trim(), s = parseInt(m[1], 10);
+        return t ? { t: t, s: isNaN(s) ? 20 : s } : null;
+      }).filter(Boolean);
+      if (!dares.length) dares = DARES_DEFAULT.split('\n').map(function (l) { var m = l.split('|'); return { t: m[0].trim(), s: parseInt(m[1], 10) }; });
+      GM.st = { total: a + Math.floor(Math.random() * (b - a + 1)), n: 0, dares: dares, turn: 0, segs: [] };
+      $('gmwheelbox').style.display = 'block';
+      wheelReady();
+    }
+  };
+  var WHEEL_COLS = ['#7cb4ff', '#ff8fb1', '#ffd36b', '#8be28b', '#c49bff', '#ff9f7a', '#6fe0d4', '#f08be0'];
+  function wheelDraw(segs) {
+    var cv = $('gmwheel'), c = cv.getContext('2d'), n = segs.length, a = 2 * Math.PI / n, R = 300;
+    c.clearRect(0, 0, 600, 600);
+    for (var i = 0; i < n; i++) {
+      c.beginPath(); c.moveTo(R, R);
+      c.arc(R, R, R - 4, -Math.PI / 2 + i * a, -Math.PI / 2 + (i + 1) * a);
+      c.closePath();
+      c.fillStyle = segs[i].fin ? '#ff4d6d' : WHEEL_COLS[i % WHEEL_COLS.length]; c.fill();
+      c.strokeStyle = '#14141a'; c.lineWidth = 4; c.stroke();
+      c.save(); c.translate(R, R); c.rotate(-Math.PI / 2 + (i + 0.5) * a);
+      c.fillStyle = '#10131a'; c.font = 'bold 30px sans-serif'; c.textAlign = 'right'; c.textBaseline = 'middle';
+      var txt = segs[i].fin ? 'FINISH' : segs[i].t; if (txt.length > 15) txt = txt.slice(0, 14) + '\u2026';
+      c.fillText(txt, R - 26, 0); c.restore();
+    }
+  }
+  function wheelReady() {
+    var S = GM.st, last = S.n + 1 >= S.total;
+    GM.phase = 'ready';
+    gmFlipStop(); gmBlur(true); gmEdge(null); gmBig(''); gmSub('');
+    gmStat('Spin ' + (S.n + 1) + (last ? '  \u00B7  last one' : ''));
+    // 8 dares for this spin; on the last spin one of them is FINISH
+    var pool = S.dares.slice(), segs = [];
+    while (segs.length < 8) {
+      if (!pool.length) pool = S.dares.slice();
+      segs.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+    }
+    S.turn = last ? Math.floor(Math.random() * 8) : -1;
+    if (last) segs[S.turn] = { t: 'FINISH', s: 0, fin: true };
+    S.segs = segs;
+    wheelDraw(segs);
+    var w = $('gmwheel'); w.style.transition = 'none'; w.style.transform = 'rotate(0deg)';
+    $('gmwheelbox').style.display = 'block';
+    gmAct([['Spin', wheelSpin, 'hot']]);
+  }
+  function wheelSpin() {
+    var S = GM.st;
+    if (GM.phase !== 'ready') return;
+    GM.phase = 'spin'; gmAct([]);
+    var n = S.segs.length, pick = S.turn >= 0 ? S.turn : Math.floor(Math.random() * n);
+    var segDeg = 360 / n, jitter = (Math.random() - 0.5) * segDeg * 0.7;
+    var deg = 360 * (5 + Math.floor(Math.random() * 3)) - (pick + 0.5) * segDeg + jitter;
+    var w = $('gmwheel'); void w.offsetWidth;
+    w.style.transition = 'transform 4.2s cubic-bezier(.15,.7,.1,1)';
+    w.style.transform = 'rotate(' + deg + 'deg)';
+    pcBuzz([30, 60, 30, 60, 30]);
+    gmT(function () { wheelLand(S.segs[pick]); }, 4500);
+  }
+  function wheelLand(d) {
+    var S = GM.st;
+    S.n++;
+    $('gmwheelbox').style.display = 'none';
+    if (d.fin) { gmFinale(); return; }
+    GM.phase = 'dare'; gmBlur(false); gmEdge('#ffd36b');
+    gmBig(d.t, 'go'); gmStat('Spin ' + S.n);
+    pcBuzz([200, 80, 200]);
+    if (d.s <= 0) { gmSub(''); gmT(wheelReady, 1800); return; }
+    var fast = /flash|double|fast as you can/i.test(d.t);
+    gmFlip(fast ? 600 : function () { return 2200 + Math.random() * 1200; });
+    gmCountdown(d.s, function (left) { gmSub(left + ' s'); }, function () {
+      gmFlipStop(); pcBuzz(250); pcTone(900, 900, 0.2, 0.35); wheelReady();
+    });
+  }
+
+  // ---------- the Games screen ----------
+  function gmRenderHub() {
+    var box = $('glist'); box.innerHTML = '';
+    Object.keys(GAMES).forEach(function (id) {
+      var g = GAMES[id], card = document.createElement('div'); card.className = 'gcard';
+      var h = document.createElement('h3'); h.textContent = g.name; card.appendChild(h);
+      var p = document.createElement('p'); p.textContent = g.blurb; card.appendChild(p);
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'gbtn sm'; b.textContent = 'Play';
+      b.addEventListener('click', function () { gmLaunch(id); });
+      card.appendChild(b); box.appendChild(card);
+    });
+  }
+  function gmLaunch(id) {
+    shLoad();
+    if (!SH.subs.length) { $('gnote').textContent = 'Pick some subreddits first: tap Shuffle, then Subreddits, tick some and press Go. Then come back here.'; return; }
+    $('gnote').textContent = '';
+    $('ghub').style.display = 'none';
+    if (!SH.open) openShuffle();
+    gmSetup(id);
+  }
+  $('gamesbtn').addEventListener('click', function () { gmRenderHub(); $('gnote').textContent = ''; $('ghub').style.display = 'block'; });
+  $('gclose').addEventListener('click', function () { $('ghub').style.display = 'none'; });
 
   q.addEventListener('keydown', function (e) {
     if (e.key === 'Enter') { e.preventDefault(); q.blur(); go(); }
