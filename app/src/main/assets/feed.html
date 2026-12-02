@@ -130,6 +130,10 @@ body.gaming #spd,body.gaming #pace,body.gaming #pacehud,body.gaming #pacetxt,bod
 #gmpads .pad{border:0;border-radius:18px;height:104px;opacity:.4;pointer-events:auto;transition:opacity .08s,transform .08s,box-shadow .08s}
 #gmpads.off .pad{pointer-events:none}
 #gmpads .pad.lit{opacity:1;transform:scale(1.05);box-shadow:0 0 26px currentColor}
+#gmtap{position:absolute;left:0;top:0;right:0;bottom:0;pointer-events:none}
+#gmtap.on{pointer-events:auto}
+#gmhint{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 12px);text-align:center;font-size:15px;color:#e0e0ea;text-shadow:0 1px 8px #000;padding:0 14px}
+#gmbig.num{font-size:110px}
 </style>
 </head>
 <body>
@@ -195,6 +199,8 @@ body.gaming #spd,body.gaming #pace,body.gaming #pacehud,body.gaming #pacetxt,bod
       <button type="button" class="pad" data-k="2" style="background:#ffd36b;color:#ffd36b"></button>
       <button type="button" class="pad" data-k="3" style="background:#8be28b;color:#8be28b"></button>
     </div>
+    <div id="gmtap"></div>
+    <div id="gmhint"></div>
     <div id="gmbar"><span id="gmname"></span><button id="gmend" type="button">End game</button></div>
     <div id="gmstat"></div>
     <div id="gmbig"></div>
@@ -1389,7 +1395,7 @@ body.gaming #spd,body.gaming #pace,body.gaming #pacehud,body.gaming #pacetxt,bod
   pcMenuLabels();
 
   // ======================================================================================
-  // GAMES: four games (Edge Master, Red Light Green Light, Push Your Luck, Pattern Lock) that run on top of the picture shuffle. Each ends with the same finale
+  // GAMES: hands-free games (Card Dealer, Heartbeat, Wheel of Fate, Safe Path run by themselves; one optional tap anywhere) plus Edge Master, Red Light Green Light, Push Your Luck, Pattern Lock) that run on top of the picture shuffle. Each ends with the same finale
   // (your countdown video if it's switched on, otherwise a 10 second countdown and "CUM NOW").
   // ======================================================================================
   var GM = { active: false, id: '', phase: '', timers: [], raf: 0, st: null, opts: {}, flipOn: false, flipT: 0 };
@@ -1400,7 +1406,7 @@ body.gaming #spd,body.gaming #pace,body.gaming #pacehud,body.gaming #pacetxt,bod
   function gmT(fn, ms) { var id = setTimeout(fn, ms); GM.timers.push(id); return id; }
   function gmClear() {
     GM.timers.forEach(function (t) { clearTimeout(t); clearInterval(t); });
-    GM.timers = []; GM.flipOn = false; clearTimeout(GM.flipT);
+    GM.timers = []; GM.flipOn = false; clearTimeout(GM.flipT); GM.tap = null; $('gmtap').className = ''; $('gmhint').textContent = '';
     cancelAnimationFrame(GM.raf);
   }
   function gmBlur(on) { shimg.style.filter = on ? 'blur(26px) brightness(.7)' : ''; }
@@ -1810,6 +1816,208 @@ body.gaming #spd,body.gaming #pace,body.gaming #pacehud,body.gaming #pacetxt,bod
     var b = e.target.closest ? e.target.closest('.pad') : null;
     if (b) patTap(+b.getAttribute('data-k'));
   });
+
+
+  // ======================================================================================
+  // HANDS-FREE GAMES: the app runs everything; one optional tap anywhere on the screen
+  // ======================================================================================
+  function gmHint(t) { $('gmhint').textContent = t || ''; }
+  function tapOn(fn) { GM.tap = fn; $('gmtap').className = 'on'; }
+  function tapOff() { GM.tap = null; $('gmtap').className = ''; gmHint(''); }
+  function gmTick(fn, ms) { var id = setInterval(fn, ms); GM.timers.push(id); return id; }
+  $('gmtap').addEventListener('click', function () { if (GM.active && GM.tap) GM.tap(); });
+
+  // ---------- 5. CARD DEALER ----------
+  GAMES.deal = {
+    name: 'Card Dealer',
+    blurb: 'The app deals cards by itself. Low cards mean slow pictures, middle cards a steady pace, face cards fast pictures, and an Ace means hands off. You can tap anywhere to redraw a card while it is shown (2 redraws). After the last card comes the finale.',
+    opts: [
+      { key: 'cards', label: 'Cards', def: '10', ch: [['6', '6'], ['10', '10'], ['15', '15']] },
+      { key: 'len', label: 'Effect length', def: 'n', ch: [['s', 'Short'], ['n', 'Normal'], ['l', 'Long']] }
+    ],
+    start: function (o) { GM.st = { n: 0, total: +o.cards, redraws: 2, card: 1, suit: '', rt: 0 }; dealNext(); }
+  };
+  var RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+  function dealNext() {
+    var S = GM.st;
+    if (S.n >= S.total) { tapOff(); gmFinale(); return; }
+    S.n++; S.card = 1 + Math.floor(Math.random() * 13); S.suit = '\u2660\u2665\u2666\u2663'.charAt(Math.floor(Math.random() * 4));
+    GM.phase = 'reveal'; gmFlipStop(); gmBlur(true); gmEdge('#7cb4ff');
+    gmBig(RANKS[S.card - 1] + S.suit, 'num');
+    gmSub(S.card === 1 ? 'Hands off' : S.card <= 6 ? 'Slow pictures' : S.card <= 10 ? 'Steady pictures' : 'Fast pictures');
+    gmStat('Card ' + S.n + ' / ' + S.total);
+    gmHint(S.redraws > 0 ? 'Tap anywhere to redraw (' + S.redraws + ' left)' : '');
+    if (S.redraws > 0) tapOn(dealRedraw); else tapOff();
+    pcBuzz(60); pcTone(500, 700, 0.1, 0.25);
+    S.rt = gmT(dealPlay, 4000);
+  }
+  function dealRedraw() {
+    var S = GM.st;
+    if (GM.phase !== 'reveal' || S.redraws <= 0) return;
+    S.redraws--; S.n--; clearTimeout(S.rt); tapOff(); dealNext();
+  }
+  function dealPlay() {
+    var S = GM.st, c = S.card, m = ({ s: 0.7, n: 1, l: 1.4 })[GM.opts.len] || 1;
+    tapOff(); GM.phase = 'play';
+    var secs = Math.round(rnd(12, 22) * m);
+    if (c === 1) {
+      gmBlur(true); gmEdge('#ff4d4d'); gmBig('HANDS OFF', 'stop');
+    } else {
+      gmBlur(false); gmEdge('#3ddc84'); gmBig(RANKS[c - 1] + S.suit, 'num');
+      if (c <= 6) gmFlip(function () { return rnd(4000, 6000); });
+      else if (c <= 10) gmFlip(function () { return rnd(1400, 2400); });
+      else gmFlip(function () { return rnd(260, 480); });
+    }
+    gmCountdown(secs, function (left) { gmSub(left + ' s'); }, function () { gmFlipStop(); pcBuzz(200); pcTone(900, 900, 0.15, 0.3); dealNext(); });
+  }
+
+  // ---------- 6. HEARTBEAT ----------
+  GAMES.beat = {
+    name: 'Heartbeat',
+    blurb: 'Pictures and vibration build up in waves, getting faster and faster. At the top of each wave comes a hands-off rest, then the next wave is quicker. Tap anywhere to hold the current pace for 8 seconds (3 holds). After the last wave comes the finale.',
+    opts: [
+      { key: 'waves', label: 'Waves', def: '4', ch: [['3', '3'], ['4', '4'], ['6', '6']] },
+      { key: 'len', label: 'Wave length', def: 'n', ch: [['s', 'Short (35 s)'], ['n', 'Normal (50 s)'], ['l', 'Long (70 s)']] }
+    ],
+    start: function (o) { GM.st = { wave: 1, waves: +o.waves, dur: ({ s: 35, n: 50, l: 70 })[o.len] || 50, p: 0, holds: 3, holdUntil: 0, tk: 0 }; beatRamp(); }
+  };
+  function beatStat() { var S = GM.st; gmStat('Wave ' + S.wave + ' / ' + S.waves + '  \u00B7  Holds ' + S.holds); }
+  function beatRamp() {
+    var S = GM.st;
+    GM.phase = 'ramp'; S.p = 0; S.holdUntil = 0;
+    gmBlur(false); gmEdge('#ffd36b'); gmBig('Wave ' + S.wave, ''); gmSub(''); beatStat();
+    tapOn(beatHold); gmHint(S.holds > 0 ? 'Tap anywhere to hold the pace (' + S.holds + ' left)' : '');
+    var minD = Math.max(150, 330 - 25 * (S.wave - 1));
+    gmFlip(function () {
+      var d = 2600 + (minD - 2600) * Math.pow(S.p, 1.4);
+      pcBuzz(25); return d;
+    });
+    S.tk = gmTick(function () {
+      if (GM.phase !== 'ramp') return;
+      if (Date.now() < S.holdUntil) return;
+      S.p += 100 / (S.dur * 1000);
+      gmEdge(S.p > 0.8 ? '#ff8fb1' : '#ffd36b');
+      if (S.p >= 1) { clearInterval(S.tk); beatPeak(); }
+    }, 100);
+  }
+  function beatHold() {
+    var S = GM.st;
+    if (GM.phase !== 'ramp' || S.holds <= 0 || Date.now() < S.holdUntil) return;
+    S.holds--; S.holdUntil = Date.now() + 8000; beatStat();
+    gmSub('Holding the pace'); gmT(function () { gmSub(''); }, 8000);
+    gmHint(S.holds > 0 ? 'Tap anywhere to hold the pace (' + S.holds + ' left)' : '');
+  }
+  function beatPeak() {
+    var S = GM.st;
+    tapOff(); gmFlipStop();
+    if (S.wave >= S.waves) { gmFinale(); return; }
+    GM.phase = 'rest'; gmBlur(true); gmEdge('#ff4d4d'); gmBig('HANDS OFF', 'stop');
+    pcBuzz([200, 80, 200]); pcTone(200, 120, 0.3, 0.35);
+    var secs = Math.round(rnd(10, 20) + 3 * S.wave);
+    gmCountdown(secs, function (left) { gmSub('Rest ' + left + ' s'); }, function () { pcBuzz(250); S.wave++; beatRamp(); });
+  }
+
+  // ---------- 7. WHEEL OF FATE ----------
+  GAMES.wheel = {
+    name: 'Wheel of Fate',
+    blurb: 'The wheel spins by itself and you do what it lands on: fast pictures, slow pictures, blurred pictures, a hands-off pause or a frozen picture. The jackpot chance grows with every spin and the last spin is always the jackpot. Tap anywhere to re-spin an effect you do not like (2 re-spins).',
+    opts: [
+      { key: 'spins', label: 'Maximum spins', def: '8', ch: [['5', '5'], ['8', '8'], ['12', '12']] },
+      { key: 'mood', label: 'Wheel mood', def: 'n', ch: [['g', 'Gentle'], ['n', 'Normal'], ['c', 'Cruel']] }
+    ],
+    start: function (o) { GM.st = { max: +o.spins, n: 0, rerolls: 2 }; wheelRest(4); }
+  };
+  var WHEEL = [
+    { t: 'FAST PICTURES', k: 'fast', w: 3 }, { t: 'SLOW PICTURES', k: 'slow', w: 3 },
+    { t: 'BLURRED', k: 'blur', w: 2 }, { t: 'HANDS OFF', k: 'off', w: 2 },
+    { t: 'FROZEN PICTURE', k: 'freeze', w: 2 }
+  ];
+  function wheelJack() { var S = GM.st; return S.n + 1 >= S.max ? 1 : Math.min(0.6, 0.04 + 0.06 * S.n); }
+  function wheelStat() { var S = GM.st; gmStat('Spin ' + S.n + ' / ' + S.max + '  \u00B7  Jackpot chance next ' + Math.round(wheelJack() * 100) + '%  \u00B7  Re-spins ' + S.rerolls); }
+  function wheelRest(secs) {
+    GM.phase = 'rest'; tapOff(); gmFlipStop(); gmBlur(true); gmEdge('#7cb4ff'); gmBig('Next spin', ''); wheelStat();
+    gmCountdown(secs, function (left) { gmSub(left + ' s'); }, wheelSpin);
+  }
+  function wheelSpin() {
+    var S = GM.st, jack = Math.random() < wheelJack(), spins = 0;
+    S.n++; GM.phase = 'spin'; tapOff(); gmSub(''); wheelStat();
+    (function tick() {
+      if (!GM.active || GM.phase !== 'spin') return;
+      var o = WHEEL[Math.floor(Math.random() * WHEEL.length)];
+      gmBig(o.t, ''); pcTone(300 + spins * 20, 300 + spins * 20, 0.05, 0.2);
+      spins++;
+      if (spins < 14) { gmT(tick, 70 + spins * 16); return; }
+      if (jack) { gmBig('JACKPOT', 'now'); pcBuzz([100, 60, 100, 60, 300]); gmT(gmFinale, 1400); return; }
+      var tot = 0; WHEEL.forEach(function (x) { tot += x.w; });
+      var r = Math.random() * tot, pick = WHEEL[0];
+      for (var i = 0; i < WHEEL.length; i++) { r -= WHEEL[i].w; if (r <= 0) { pick = WHEEL[i]; break; } }
+      gmBig(pick.t, 'stop'); pcBuzz(120);
+      gmT(function () { wheelDo(pick); }, 900);
+    })();
+  }
+  function wheelReroll() {
+    var S = GM.st;
+    if (GM.phase !== 'effect' || S.rerolls <= 0) return;
+    S.rerolls--; gmClear(); gmFlipStop(); wheelSpin();
+  }
+  function wheelDo(o) {
+    var S = GM.st, m = ({ g: 0.7, n: 1, c: 1.4 })[GM.opts.mood] || 1;
+    var secs = Math.round(rnd(15, 30) * m);
+    GM.phase = 'effect'; wheelStat();
+    if (S.rerolls > 0) { tapOn(wheelReroll); gmHint('Tap anywhere to re-spin (' + S.rerolls + ' left)'); }
+    function end() { gmFlipStop(); pcBuzz(250); pcTone(900, 900, 0.2, 0.35); wheelRest(5); }
+    if (o.k === 'off') {
+      gmBlur(true); gmEdge('#ff4d4d'); gmBig('HANDS OFF', 'stop');
+      gmCountdown(secs, function (left) { gmSub(left + ' s'); }, end); return;
+    }
+    gmEdge('#3ddc84'); gmBig(o.t, 'go');
+    if (o.k === 'fast') { gmBlur(false); gmFlip(function () { return rnd(250, 500); }); }
+    if (o.k === 'slow') { gmBlur(false); gmFlip(function () { return rnd(4000, 6000); }); }
+    if (o.k === 'blur') { gmBlur(true); gmFlip(function () { return rnd(1200, 2000); }); }
+    if (o.k === 'freeze') { gmBlur(false); gmFlipStop(); }
+    gmCountdown(secs, function (left) { gmSub(left + ' s'); }, end);
+  }
+
+  // ---------- 8. SAFE PATH ----------
+  GAMES.path = {
+    name: 'Safe Path',
+    blurb: 'You walk a path one step at a time and the app does the walking. Each step is safe (fast pictures for a few seconds) or a mine (hands-off cool-down that grows with every mine you hit). Before each step you get a 4 second warning: tap anywhere to skip that step (2 skips). Reach the end of the path for the finale.',
+    opts: [
+      { key: 'steps', label: 'Steps', def: '12', ch: [['8', '8'], ['12', '12'], ['16', '16']] },
+      { key: 'danger', label: 'Mine chance', def: 'n', ch: [['l', 'Low'], ['n', 'Normal'], ['h', 'High']] }
+    ],
+    start: function (o) { GM.st = { total: +o.steps, k: 0, skips: 2, hits: 0, mp: ({ l: 0.25, n: 0.35, h: 0.5 })[o.danger] || 0.35, wt: 0 }; pathNext(); }
+  };
+  function pathStat() { var S = GM.st; gmStat('Step ' + S.k + ' / ' + S.total + '  \u00B7  Mines hit ' + S.hits); }
+  function pathNext() {
+    var S = GM.st;
+    if (S.k >= S.total) { tapOff(); gmFinale(); return; }
+    S.k++; GM.phase = 'warn'; gmFlipStop(); gmBlur(true); gmEdge('#7cb4ff');
+    gmBig('Step ' + S.k, ''); gmSub('Walking on in 4 s'); pathStat();
+    if (S.skips > 0) { tapOn(pathSkip); gmHint('Tap anywhere to skip this step (' + S.skips + ' left)'); } else tapOff();
+    S.wt = gmT(pathReveal, 4000);
+  }
+  function pathSkip() {
+    var S = GM.st;
+    if (GM.phase !== 'warn' || S.skips <= 0) return;
+    S.skips--; clearTimeout(S.wt); GM.phase = 'skipped'; tapOff();
+    gmBig('Skipped', 'go'); gmSub(''); gmT(pathNext, 1200);
+  }
+  function pathReveal() {
+    var S = GM.st;
+    tapOff(); GM.phase = 'step';
+    if (Math.random() < S.mp) {
+      S.hits++; pathStat(); pcBuzz([300, 100, 300]); pcTone(200, 100, 0.35, 0.4);
+      gmBlur(true); gmEdge('#ff4d4d'); gmBig('MINE', 'stop');
+      var secs = Math.round(rnd(12, 25) * (1 + 0.12 * S.hits));
+      gmCountdown(secs, function (left) { gmSub('Hands off ' + left + ' s'); }, function () { pcBuzz(250); pathNext(); });
+    } else {
+      pcBuzz(60); pcTone(600, 900, 0.15, 0.3);
+      gmBlur(false); gmEdge('#3ddc84'); gmBig('SAFE', 'go');
+      gmFlip(function () { return rnd(300, 600); });
+      gmCountdown(Math.round(rnd(6, 10)), function (left) { gmSub(left + ' s'); }, function () { gmFlipStop(); pathNext(); });
+    }
+  }
 
   // ---------- the Games screen ----------
   function gmRenderHub() {
