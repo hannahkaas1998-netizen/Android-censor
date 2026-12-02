@@ -2019,6 +2019,66 @@ body.gaming #spd,body.gaming #pace,body.gaming #pacehud,body.gaming #pacetxt,bod
     }
   }
 
+
+  // ---------- 9. COMMANDER ----------
+  GAMES.cmd = {
+    name: 'Commander',
+    blurb: 'The screen gives the orders and you follow them: slow, steady, faster, tease, hold, switch hands, hands off and more. The orders get more intense as the game goes on and the pictures match each order. Tap anywhere to skip an order (2 skips). Spoken orders follow your voice setting in the main menu.',
+    opts: [
+      { key: 'orders', label: 'Orders', def: '14', ch: [['8', '8'], ['14', '14'], ['22', '22']] },
+      { key: 'len', label: 'Order length', def: 'n', ch: [['s', 'Short'], ['n', 'Normal'], ['l', 'Long']] }
+    ],
+    start: function (o) { GM.st = { total: +o.orders, n: 0, skips: 2, last: '', cur: null, lv: 0 }; cmdNext(); }
+  };
+  // lv = intensity 0..3; flip = picture delay range in ms (null = frozen); blur = picture hidden
+  var CMD = [
+    { k: 'slow',   t: 'SLOW',         say: 'Slow',                 lv: 0, flip: [4000, 6000], d: [15, 25], col: '#7cb4ff' },
+    { k: 'steady', t: 'STEADY',       say: 'Steady pace',          lv: 1, flip: [1400, 2400], d: [15, 25], col: '#3ddc84' },
+    { k: 'faster', t: 'FASTER',       say: 'Faster',               lv: 2, flip: [550, 900],   d: [12, 20], col: '#ffd36b' },
+    { k: 'fastest',t: 'FASTEST',      say: 'As fast as you can',   lv: 3, flip: [260, 480],   d: [10, 16], col: '#ff8fb1' },
+    { k: 'tease',  t: 'TEASE',        say: 'Tease. Barely touch',  lv: 0, flip: [2200, 3200], d: [15, 25], col: '#c9a7ff' },
+    { k: 'hold',   t: 'HOLD STILL',   say: 'Hold still',           lv: 0, flip: null,         d: [10, 18], col: '#ffffff' },
+    { k: 'switch', t: 'SWITCH HANDS', say: 'Switch hands',         lv: 1, flip: [1400, 2200], d: [10, 16], col: '#8be28b' },
+    { k: 'off',    t: 'HANDS OFF',    say: 'Hands off',            lv: 0, flip: null, blur: true, d: [12, 25], col: '#ff4d4d' }
+  ];
+  function cmdPick() {
+    var S = GM.st, prog = S.n / S.total, w = [];
+    CMD.forEach(function (c) {
+      if (c.k === S.last) return;                          // never the same order twice in a row
+      var x = 1;
+      if (c.lv >= 2) x = prog < 0.3 ? 0.3 : 1 + 2 * prog; // hard orders become common later
+      if (c.k === 'slow' && prog > 0.7) x = 0.4;
+      if (c.k === 'off') x = prog < 0.15 ? 0.3 : 0.9;
+      if (c.k === 'tease' || c.k === 'hold') x = 1.1;
+      w.push([c, x]);
+    });
+    var tot = 0; w.forEach(function (a) { tot += a[1]; });
+    var r = Math.random() * tot;
+    for (var i = 0; i < w.length; i++) { r -= w[i][1]; if (r <= 0) return w[i][0]; }
+    return w[0][0];
+  }
+  function cmdNext() {
+    var S = GM.st;
+    if (S.n >= S.total) { tapOff(); gmFinale(); return; }
+    var o = S.n >= S.total - 2 ? (S.n === S.total - 1 ? CMD[3] : CMD[2]) : cmdPick();   // the last two orders are always intense
+    S.n++; S.last = o.k; S.cur = o; GM.phase = 'order';
+    var m = ({ s: 0.7, n: 1, l: 1.4 })[GM.opts.len] || 1;
+    var secs = Math.max(6, Math.round(rnd(o.d[0], o.d[1]) * m));
+    gmFlipStop();
+    gmBlur(!!o.blur); gmEdge(o.col); gmBig(o.t, o.blur ? 'stop' : 'go'); gmStat('Order ' + S.n + ' / ' + S.total + '  \u00B7  Skips ' + S.skips);
+    if (o.flip) gmFlip(function () { return rnd(o.flip[0], o.flip[1]); });
+    pcBuzz(o.lv >= 2 ? [80, 40, 80] : 80); pcTone(500 + o.lv * 120, 500 + o.lv * 120, 0.12, 0.25); pcSpeak(o.say);
+    if (S.skips > 0) { tapOn(cmdSkip); gmHint('Tap anywhere to skip this order (' + S.skips + ' left)'); } else tapOff();
+    gmCountdown(secs, function (left) { gmSub(left + ' s'); }, function () { gmFlipStop(); tapOff(); pcBuzz(120); cmdNext(); });
+  }
+  function cmdSkip() {
+    var S = GM.st;
+    if (GM.phase !== 'order' || S.skips <= 0) return;
+    S.skips--; GM.phase = 'skipped'; gmClear(); gmFlipStop();
+    gmBig('Skipped', ''); gmSub(''); gmBlur(false);
+    gmT(cmdNext, 900);
+  }
+
   // ---------- the Games screen ----------
   function gmRenderHub() {
     var box = $('glist'); box.innerHTML = '';
