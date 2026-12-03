@@ -7,6 +7,7 @@
 <style>
 :root{color-scheme:dark}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{max-width:100%;overflow-x:hidden}
 body{margin:0;background:#0e0e10;color:#f2f2f2;font:16px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:env(safe-area-inset-bottom)}
 header{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:8px;padding:calc(env(safe-area-inset-top) + 8px) 10px 8px;background:#16161a;border-bottom:1px solid #26262c}
 input,select{font:inherit;color:#f2f2f2;background:#232329;border:1px solid #33333b;border-radius:10px;padding:10px 12px;outline:none}
@@ -24,7 +25,7 @@ select{flex:0 0 auto;max-width:42%}
 #msg{padding:18px 16px;color:#a5a5b0;text-align:center;line-height:1.45}
 #msg a{color:#7cb4ff;margin:0 8px;white-space:nowrap}
 #more{height:1px}
-#shufbtn{margin-left:auto;font:inherit;font-size:14px;color:#06121f;background:#7cb4ff;border:0;border-radius:18px;padding:6px 14px;font-weight:600}
+#shufbtn{margin-left:auto;font:inherit;font-size:14px;color:#06121f;background:#7cb4ff;border:0;border-radius:18px;padding:6px 12px;font-weight:600;flex:0 0 auto}
 #shuf{display:none;position:fixed;top:0;right:0;bottom:0;left:0;z-index:30;background:#000}
 #shstage{position:absolute;top:0;right:0;bottom:0;left:0;display:flex;align-items:center;justify-content:center}
 #shimg{max-width:100%;max-height:100%;object-fit:contain;opacity:0;transition:opacity .2s}
@@ -56,7 +57,7 @@ select{flex:0 0 auto;max-width:42%}
 #pacetxt{display:none;position:absolute;z-index:3;top:calc(env(safe-area-inset-top) + 18px);left:0;right:0;text-align:center;font-size:22px;font-weight:700;color:#fff;text-shadow:0 1px 6px #000;pointer-events:none}
 #pacetxt.now{color:#ff8fb1;font-size:34px;animation:pn .5s ease-in-out infinite alternate}
 #pacetxt.lbl{font-size:18px;opacity:.85}
-#vidbtn{font:inherit;font-size:14px;color:#06121f;background:#ff8fb1;border:0;border-radius:18px;padding:6px 14px;font-weight:600}
+#vidbtn{font:inherit;font-size:14px;color:#06121f;background:#ff8fb1;border:0;border-radius:18px;padding:6px 12px;font-weight:600;flex:0 0 auto}
 #vs{display:none;position:fixed;top:0;right:0;bottom:0;left:0;z-index:31;background:#000;touch-action:manipulation}
 #vstage{position:absolute;top:0;right:0;bottom:0;left:0;display:flex;align-items:center;justify-content:center}
 #vsv{width:100%;height:100%;object-fit:contain;background:#000}
@@ -67,7 +68,7 @@ select{flex:0 0 auto;max-width:42%}
 #vsbot button.big{font-size:22px;padding:8px 20px}
 #vsbar{position:absolute;z-index:3;left:0;right:0;bottom:0;height:4px;background:rgba(255,255,255,.12)}
 #vsprog{height:100%;width:0;background:#ff8fb1}
-#vsmsg{display:none;position:absolute;z-index:2;left:20px;right:20px;top:50%;transform:translateY(-50%);text-align:center;color:#c8c8d0;font-size:15px;line-height:1.45;pointer-events:none}
+#vsmsg{white-space:pre-line;display:none;position:absolute;z-index:2;left:20px;right:20px;top:50%;transform:translateY(-50%);text-align:center;color:#c8c8d0;font-size:15px;line-height:1.45;pointer-events:none}
 #vscap{position:absolute;z-index:2;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 70px);padding:0 16px;color:#e8e8ee;font-size:13px;text-shadow:0 1px 4px #000;pointer-events:none}
 #vsmenu{display:none;position:absolute;z-index:4;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom) + 70px);max-height:70%;overflow:auto;padding:12px;border-radius:16px;background:rgba(20,20,24,.96)}
 #vsmenu .lbl{font-size:12px;color:#a5a5b0;margin:8px 0 6px}
@@ -100,7 +101,7 @@ select{flex:0 0 auto;max-width:42%}
 .chip{font:inherit;font-size:14px;color:#f2f2f4;background:#232329;border:1px solid #33333b;border-radius:18px;padding:8px 14px}
 .chip.on{background:#7cb4ff;color:#06121f;border-color:#7cb4ff;font-weight:600}
 #shcount{color:#a5a5b0;font-size:13px}
-#opts{flex-basis:100%;display:flex;gap:20px;padding:0 2px;font-size:14px;color:#c8c8d0}
+#opts{flex-basis:100%;min-width:0;max-width:100%;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:0 2px;font-size:14px;color:#c8c8d0}
 #opts label{display:flex;align-items:center;gap:6px}
 #vsave{bottom:calc(env(safe-area-inset-bottom) + 12px);left:12px}
 #vsaveall{bottom:calc(env(safe-area-inset-bottom) + 12px);right:12px}
@@ -117,7 +118,7 @@ select{flex:0 0 auto;max-width:42%}
 #vnext{right:10px;top:50%}
 #vcount{position:absolute;bottom:calc(env(safe-area-inset-bottom) + 14px);left:0;right:0;text-align:center;color:#ddd;font-size:14px;pointer-events:none}
 /* ---- games ---- */
-#gamesbtn{font:inherit}
+#gamesbtn{font:inherit;flex:0 0 auto}
 #ghub{display:none;position:fixed;left:0;top:0;right:0;bottom:0;z-index:25;background:rgba(0,0,0,.88);overflow:auto;-webkit-overflow-scrolling:touch}
 #ghub .gpanel{max-width:480px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 16px) 16px 40px}
 #ghub h2{margin:0 0 4px;font-size:22px}
@@ -173,7 +174,6 @@ body.gaming #spd,body.gaming #pace,body.gaming #pacehud,body.gaming #pacetxt,bod
   </select>
   <div id="opts">
     <label><input type="checkbox" id="ca"> Albums</label>
-    <label><input type="checkbox" id="ct" checked> Text-only posts</label>
     <button id="shufbtn" type="button">Shuffle</button>
     <button id="vidbtn" type="button">Videos</button>
     <button id="gamesbtn" type="button">Games</button>
@@ -269,22 +269,19 @@ body.gaming #spd,body.gaming #pace,body.gaming #pacehud,body.gaming #pacetxt,bod
   var feed = $('feed'), msg = $('msg'), more = $('more'), q = $('q'), sel = $('s');
   var state = { src: '', sort: 'hot' };
   var after = null, loading = false, done = false, gen = 0, mode = null;
-  var showAlbums = false, showText = true;
+  var showAlbums = false, showText = false;
   var jsonOK = null;      // does Reddit's data route work for us? (null = not tried yet)
   try {
     var so = JSON.parse(localStorage.getItem('feed_opts') || 'null');
-    if (so) { showAlbums = !!so.albums; showText = so.text !== false; }
+    if (so) { showAlbums = !!so.albums; }
   } catch (e) {}
   $('ca').checked = showAlbums;
-  $('ct').checked = showText;
   function optsChanged() {
     showAlbums = $('ca').checked;
-    showText = $('ct').checked;
-    try { localStorage.setItem('feed_opts', JSON.stringify({ albums: showAlbums, text: showText })); } catch (e) {}
+    try { localStorage.setItem('feed_opts', JSON.stringify({ albums: showAlbums })); } catch (e) {}
     render();
   }
   $('ca').addEventListener('change', optsChanged);
-  $('ct').addEventListener('change', optsChanged);
 
   // ---------- talking to Reddit ----------
   // The app can download pages for us with the browser's login cookies (window.Android);
@@ -474,6 +471,8 @@ body.gaming #spd,body.gaming #pace,body.gaming #pacehud,body.gaming #pacetxt,bod
         is_video: !!vm,
         _album: /\/gallery\//.test(u)
       };
+      var dv = /^https?:\/\/[^ ]+\.(mp4|webm|gifv)(\?|$)/i.test(u);
+      if (dv && !vm) { it.is_video = true; it._vsrc = [u.replace(/\.gifv(\?|$)/i, '.mp4$1')]; }
       if (vm) it._vsrc = [
         'https://v.redd.it/' + vm[1] + '/HLSPlaylist.m3u8',
         'https://v.redd.it/' + vm[1] + '/DASH_720.mp4',
@@ -2327,6 +2326,7 @@ body.gaming #spd,body.gaming #pace,body.gaming #pacehud,body.gaming #pacetxt,bod
   // ======================================================================================
   var VS = { open: false, subs: [], q: {}, cursors: {}, seen: {}, fails: {}, pool: [], hist: [], idx: -1, busy: null, waiters: [], token: 0,
              cur: null, srcs: [], si: 0, played: 0, clipMs: 0, paused: false, tick: null, last: 0, tries: 0,
+             stat: { fetches: 0, posts: 0, found: 0 }, lastErr: '', failStreak: 0,
              o: { clip: 'whole', speed: '1', start: 'begin', loop: 'y', sound: 'y' } };
   var vsEl = $('vs'), vsv = $('vsv');
   function vsLoad() {
@@ -2349,9 +2349,11 @@ body.gaming #spd,body.gaming #pace,body.gaming #pacehud,body.gaming #pacetxt,bod
       return shFetch(sub, sort, VS.cursors[key] || null);
     }).then(function (res) {
       VS.cursors[key] = res.after || false;
+      VS.stat.fetches++; VS.stat.posts += res.items.length;
       var q = VS.q[sub] || (VS.q[sub] = []), added = 0;
       res.items.forEach(function (d) {
-        var info = pics(d);
+        var info;
+        try { info = pics(d); } catch (e) { return; }
         if (info.album || !info.vsrc.length) return;
         var id = info.vsrc[0];
         if (VS.seen[id]) return;
@@ -2360,13 +2362,21 @@ body.gaming #spd,body.gaming #pace,body.gaming #pacehud,body.gaming #pacetxt,bod
         added++;
       });
       shuffleArr(q);
+      VS.stat.found += added;
       VS.fails[sub] = added ? 0 : (VS.fails[sub] || 0) + 0.5;
+      vsProgress();
     }, function (e) {
+      VS.stat.fetches++;
+      try { VS.lastErr = friendly(e); } catch (x) { VS.lastErr = (e && e.message) || 'network error'; }
       if (/HTTP (429|403)/.test((e && e.message) || '')) {
         SH.nextAt = Date.now() + 60000;
         if (VS.waiters.length) vsMsg('Reddit asked us to slow down. Waiting a minute...');
-      } else VS.fails[sub] = (VS.fails[sub] || 0) + 1;
+      } else { VS.fails[sub] = (VS.fails[sub] || 0) + 1; vsProgress(); }
     });
+  }
+  function vsProgress() {
+    if (VS.open && VS.waiters.length && !VS.pool.length)
+      vsMsg('Finding videos...\nChecked ' + VS.stat.posts + ' posts, ' + VS.stat.found + ' with a video so far.');
   }
   function vsWake() { var w = VS.waiters; VS.waiters = []; w.forEach(function (f) { f(); }); }
   function vsFill(target) {
@@ -2374,6 +2384,7 @@ body.gaming #spd,body.gaming #pace,body.gaming #pacehud,body.gaming #pacetxt,bod
     var tries = 0, lastSub = '';
     function one() {
       if (!VS.open || VS.pool.length >= target || tries++ >= 30) return Promise.resolve();
+      if (VS.stat.found === 0 && VS.stat.fetches >= 12) return Promise.resolve();      // nothing after a dozen tries: stop and say why
       var live = VS.subs.filter(function (x) { return (VS.fails[x] || 0) < 3; });
       if (!live.length) return Promise.resolve();
       var ready = live.filter(function (x) { return (VS.q[x] || []).length > 0; });
@@ -2390,7 +2401,11 @@ body.gaming #spd,body.gaming #pace,body.gaming #pacehud,body.gaming #pacetxt,bod
     if (!VS.waiters.length) return;
     if (VS.pool.length) { vsWake(); return; }
     VS.waiters = [];
-    if (VS.open) vsMsg("Couldn't find any videos. Check the subreddits, or log in on the normal site first.");
+    if (!VS.open) return;
+    if (VS.stat.posts === 0)
+      vsMsg("Couldn't load these subreddits" + (VS.lastErr ? ': ' + VS.lastErr : '.') + "\nTap Subreddits to change them.");
+    else
+      vsMsg('Checked ' + VS.stat.posts + ' posts and found no videos in them.\nThese may be picture-only subreddits. Tap Subreddits and add ones that have videos.');
   }
 
   // ---- playing
@@ -2421,8 +2436,13 @@ body.gaming #spd,body.gaming #pace,body.gaming #pacehud,body.gaming #pacetxt,bod
   function vsTry(my) {
     if (!VS.open || my !== VS.token) return;
     if (VS.si >= VS.srcs.length) {                 // nothing played: move on
-      vsMsg("Couldn't play this one. If \u201cBlock videos\u201d is ticked in the \u2699 menu, untick it.");
-      setTimeout(function () { if (VS.open && my === VS.token) vsNext(); }, 1500);
+      VS.failStreak++;
+      if (VS.failStreak >= 3) {                     // several in a row failed: stop skipping and explain
+        vsMsg('These videos will not play.\nMost likely \u201cBlock videos\u201d is ticked: open the \u2699 menu, go to Videos, untick it, then reopen this screen. Tap anywhere to try the next one.');
+        return;
+      }
+      vsMsg("Couldn't play this one, trying the next...");
+      setTimeout(function () { if (VS.open && my === VS.token) vsNext(); }, 1200);
       return;
     }
     vsv.muted = VS.o.sound !== 'y';
@@ -2448,7 +2468,7 @@ body.gaming #spd,body.gaming #pace,body.gaming #pacehud,body.gaming #pacetxt,bod
       try { vsv.currentTime = Math.random() * room; } catch (e) {}
     }
   });
-  vsv.addEventListener('playing', function () { vsMsg(''); vsv.playbackRate = VS.rate; });
+  vsv.addEventListener('playing', function () { VS.failStreak = 0; vsMsg(''); vsv.playbackRate = VS.rate; });
   vsv.addEventListener('ended', function () {
     if (!VS.open) return;
     if (VS.clipMs && VS.o.loop === 'y' && VS.played < VS.clipMs) {   // shorter than the chosen time: go round again
@@ -2492,6 +2512,7 @@ body.gaming #spd,body.gaming #pace,body.gaming #pacehud,body.gaming #pacetxt,bod
     $('vspanel').style.display = 'none';
     if (!VS.subs.length) { vsPanel(); $('vsnote').textContent = 'Add at least one subreddit.'; return; }
     VS.pool = []; VS.hist = []; VS.idx = -1; VS.q = {}; VS.cursors = {}; VS.seen = {}; VS.fails = {}; VS.busy = null; VS.waiters = [];
+    VS.stat = { fetches: 0, posts: 0, found: 0 }; VS.lastErr = ''; VS.failStreak = 0;
     vsNext();
   }
   function openVideos() {
