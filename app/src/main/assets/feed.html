@@ -56,6 +56,32 @@ select{flex:0 0 auto;max-width:42%}
 #pacetxt{display:none;position:absolute;z-index:3;top:calc(env(safe-area-inset-top) + 18px);left:0;right:0;text-align:center;font-size:22px;font-weight:700;color:#fff;text-shadow:0 1px 6px #000;pointer-events:none}
 #pacetxt.now{color:#ff8fb1;font-size:34px;animation:pn .5s ease-in-out infinite alternate}
 #pacetxt.lbl{font-size:18px;opacity:.85}
+#vidbtn{font:inherit;font-size:14px;color:#06121f;background:#ff8fb1;border:0;border-radius:18px;padding:6px 14px;font-weight:600}
+#vs{display:none;position:fixed;top:0;right:0;bottom:0;left:0;z-index:31;background:#000;touch-action:manipulation}
+#vstage{position:absolute;top:0;right:0;bottom:0;left:0;display:flex;align-items:center;justify-content:center}
+#vsv{width:100%;height:100%;object-fit:contain;background:#000}
+#vstop{position:absolute;z-index:3;top:calc(env(safe-area-inset-top) + 10px);left:10px;right:10px;display:flex;gap:8px}
+#vstop .sp,#vsbot .sp{flex:1}
+#vstop button,#vsbot button,#vspanel button.b{font:inherit;color:#fff;background:rgba(30,30,34,.85);border:0;border-radius:22px;padding:10px 16px}
+#vsbot{position:absolute;z-index:3;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom) + 18px);display:flex;gap:8px;align-items:center}
+#vsbot button.big{font-size:22px;padding:8px 20px}
+#vsbar{position:absolute;z-index:3;left:0;right:0;bottom:0;height:4px;background:rgba(255,255,255,.12)}
+#vsprog{height:100%;width:0;background:#ff8fb1}
+#vsmsg{display:none;position:absolute;z-index:2;left:20px;right:20px;top:50%;transform:translateY(-50%);text-align:center;color:#c8c8d0;font-size:15px;line-height:1.45;pointer-events:none}
+#vscap{position:absolute;z-index:2;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 70px);padding:0 16px;color:#e8e8ee;font-size:13px;text-shadow:0 1px 4px #000;pointer-events:none}
+#vsmenu{display:none;position:absolute;z-index:4;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom) + 70px);max-height:70%;overflow:auto;padding:12px;border-radius:16px;background:rgba(20,20,24,.96)}
+#vsmenu .lbl{font-size:12px;color:#a5a5b0;margin:8px 0 6px}
+#vsmenu .lbl:first-child{margin-top:0}
+#vsmenu .grp{display:flex;flex-wrap:wrap;gap:6px}
+#vsmenu .grp button{font:inherit;font-size:14px;color:#f2f2f4;background:#232329;border:1px solid #33333b;border-radius:14px;padding:8px 12px}
+#vsmenu .grp button.on{background:#ff8fb1;color:#1a0710;border-color:#ff8fb1;font-weight:600}
+#vspanel{display:none;position:absolute;z-index:5;top:0;right:0;bottom:0;left:0;overflow:auto;background:rgba(10,10,12,.98);padding:calc(env(safe-area-inset-top) + 16px) 16px 24px}
+#vspanel h2{margin:4px 0 6px;font-size:20px}
+#vspanel p{margin:0 0 14px;color:#a5a5b0;font-size:14px;line-height:1.4}
+#vspanel .row{display:flex;gap:8px;margin:10px 0}
+#vspanel input{flex:1;min-width:0}
+#vspanel button.b.pri{background:#ff8fb1;color:#1a0710;font-weight:600}
+#vschips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
 #cdvid{display:none;position:fixed;left:0;top:0;right:0;bottom:0;z-index:30;background:#000}
 #cdv{width:100%;height:100%;object-fit:contain;background:#000}
 @media (orientation:portrait){#cdv{object-fit:cover}}
@@ -149,6 +175,7 @@ body.gaming #spd,body.gaming #pace,body.gaming #pacehud,body.gaming #pacetxt,bod
     <label><input type="checkbox" id="ca"> Albums</label>
     <label><input type="checkbox" id="ct" checked> Text-only posts</label>
     <button id="shufbtn" type="button">Shuffle</button>
+    <button id="vidbtn" type="button">Videos</button>
     <button id="gamesbtn" type="button">Games</button>
   </div>
 </header>
@@ -216,6 +243,24 @@ body.gaming #spd,body.gaming #pace,body.gaming #pacehud,body.gaming #pacetxt,bod
     <div class="row"><button class="b" id="shall" type="button">Select all</button><button class="b" id="shnone" type="button">Clear</button><span id="shcount" style="align-self:center"></span></div>
     <div id="shnote" style="color:#e6c27a;font-size:13px;min-height:18px"></div>
     <div class="row"><button class="b pri" id="shgo" type="button" style="flex:1">Start</button></div>
+  </div>
+</div>
+<div id="vs">
+  <div id="vstage"><video id="vsv" playsinline preload="auto"></video></div>
+  <div id="vstop"><button id="vsclose" type="button">&#10005;</button><span class="sp"></span><button id="vssubs" type="button">Subreddits</button><button id="vssnd" type="button">Sound on</button></div>
+  <div id="vsmsg"></div>
+  <div id="vscap"></div>
+  <div id="vsmenu"></div>
+  <div id="vsbot"><button id="vsprev" type="button" class="big">&#8249;</button><button id="vspp" type="button">Pause</button><button id="vsnext" type="button" class="big">&#8250;</button><span class="sp"></span><button id="vsopt" type="button">Options</button></div>
+  <div id="vsbar"><div id="vsprog"></div></div>
+  <div id="vspanel">
+    <h2>Videos</h2>
+    <p>Pick the subreddits to pull videos from. Only posts with a video are used, shown full screen one after another.</p>
+    <div class="row"><button class="b" id="vsuse" type="button">Use my Shuffle subreddits</button></div>
+    <div class="row"><input id="vsadd" type="text" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="Add a subreddit, e.g. videos"><button class="b" id="vsaddbtn" type="button">Add</button></div>
+    <div id="vschips"></div>
+    <div id="vsnote" style="color:#e6c27a;font-size:13px;min-height:18px"></div>
+    <div class="row"><button class="b pri" id="vsgo" type="button" style="flex:1">Start</button></div>
   </div>
 </div>
 <script>
@@ -1103,6 +1148,7 @@ body.gaming #spd,body.gaming #pace,body.gaming #pacehud,body.gaming #pacetxt,bod
   $('shclose').addEventListener('click', function () { closeShuffle(false); });
   // the app's back button asks this first: true = something was closed, false = nothing open (the app then goes home)
   window.feedBack = function () {
+    if (window.vsBack && window.vsBack()) return true;
     if (SH.open) { closeShuffle(false); return true; }
     if (vopen) { closeViewer(false); return true; }
     return false;
@@ -2275,6 +2321,289 @@ body.gaming #spd,body.gaming #pace,body.gaming #pacehud,body.gaming #pacetxt,bod
       if (S.n >= S.target) gmFinale(); else condPlay();
     });
   }
+
+  // ======================================================================================
+  // VIDEO MODE: full screen, videos only, own subreddit list, clip length and playback speed
+  // ======================================================================================
+  var VS = { open: false, subs: [], q: {}, cursors: {}, seen: {}, fails: {}, pool: [], hist: [], idx: -1, busy: null, waiters: [], token: 0,
+             cur: null, srcs: [], si: 0, played: 0, clipMs: 0, paused: false, tick: null, last: 0, tries: 0,
+             o: { clip: 'whole', speed: '1', start: 'begin', loop: 'y', sound: 'y' } };
+  var vsEl = $('vs'), vsv = $('vsv');
+  function vsLoad() {
+    try { VS.subs = JSON.parse(localStorage.getItem('vs_subs') || '[]'); } catch (e) { VS.subs = []; }
+    try { var o = JSON.parse(localStorage.getItem('vs_opts') || 'null'); if (o) for (var k in o) VS.o[k] = o[k]; } catch (e) {}
+  }
+  function vsStore() {
+    try { localStorage.setItem('vs_subs', JSON.stringify(VS.subs)); localStorage.setItem('vs_opts', JSON.stringify(VS.o)); } catch (e) {}
+  }
+  function vsMsg(t) { var m = $('vsmsg'); m.textContent = t || ''; m.style.display = t ? 'block' : 'none'; }
+
+  // ---- fetching: same routes and pacing as the picture shuffle, but only posts that carry a video are kept
+  function vsFetchSub(sub) {
+    var open = SORTS.filter(function (x) { return VS.cursors[sub + '|' + x] !== false; });
+    if (!open.length) { VS.fails[sub] = 3; return Promise.resolve(); }
+    var sort = open[Math.floor(Math.random() * open.length)], key = sub + '|' + sort;
+    var wait = Math.max(0, SH.nextAt - Date.now());
+    SH.nextAt = Math.max(Date.now(), SH.nextAt) + 1500;
+    return new Promise(function (ok) { setTimeout(ok, wait); }).then(function () {
+      return shFetch(sub, sort, VS.cursors[key] || null);
+    }).then(function (res) {
+      VS.cursors[key] = res.after || false;
+      var q = VS.q[sub] || (VS.q[sub] = []), added = 0;
+      res.items.forEach(function (d) {
+        var info = pics(d);
+        if (info.album || !info.vsrc.length) return;
+        var id = info.vsrc[0];
+        if (VS.seen[id]) return;
+        VS.seen[id] = 1;
+        q.push({ srcs: info.vsrc, poster: info.list[0] ? info.list[0].u : '', title: d.title || '', sub: sub });
+        added++;
+      });
+      shuffleArr(q);
+      VS.fails[sub] = added ? 0 : (VS.fails[sub] || 0) + 0.5;
+    }, function (e) {
+      if (/HTTP (429|403)/.test((e && e.message) || '')) {
+        SH.nextAt = Date.now() + 60000;
+        if (VS.waiters.length) vsMsg('Reddit asked us to slow down. Waiting a minute...');
+      } else VS.fails[sub] = (VS.fails[sub] || 0) + 1;
+    });
+  }
+  function vsWake() { var w = VS.waiters; VS.waiters = []; w.forEach(function (f) { f(); }); }
+  function vsFill(target) {
+    if (VS.busy) return VS.busy;
+    var tries = 0, lastSub = '';
+    function one() {
+      if (!VS.open || VS.pool.length >= target || tries++ >= 30) return Promise.resolve();
+      var live = VS.subs.filter(function (x) { return (VS.fails[x] || 0) < 3; });
+      if (!live.length) return Promise.resolve();
+      var ready = live.filter(function (x) { return (VS.q[x] || []).length > 0; });
+      var cand = (ready.length ? ready : live).filter(function (x) { return x !== lastSub; });
+      if (!cand.length) cand = ready.length ? ready : live;
+      var sub = cand[Math.floor(Math.random() * cand.length)], q = VS.q[sub] || (VS.q[sub] = []);
+      if (q.length) { VS.pool.push(q.shift()); lastSub = sub; vsWake(); return one(); }
+      return vsFetchSub(sub).then(one, one);
+    }
+    VS.busy = one().then(function () { VS.busy = null; vsDone(); }, function () { VS.busy = null; vsDone(); });
+    return VS.busy;
+  }
+  function vsDone() {
+    if (!VS.waiters.length) return;
+    if (VS.pool.length) { vsWake(); return; }
+    VS.waiters = [];
+    if (VS.open) vsMsg("Couldn't find any videos. Check the subreddits, or log in on the normal site first.");
+  }
+
+  // ---- playing
+  function vsClipMs() {
+    var c = VS.o.clip;
+    if (c === 'whole') return 0;
+    if (c === 'rand') return Math.round(rnd(5, 20)) * 1000;
+    return (+c) * 1000;
+  }
+  function vsSpeed() {
+    if (VS.o.speed === 'rand') return [0.75, 1, 1.25, 1.5, 2][Math.floor(Math.random() * 5)];
+    return +VS.o.speed || 1;
+  }
+  function vsOrder(srcs) {                        // streams the phone cannot play by itself are left out
+    var hls = !!(vsv.canPlayType && vsv.canPlayType('application/vnd.apple.mpegurl'));
+    var a = srcs.filter(function (u) { return hls || !/\.m3u8/i.test(u); });
+    return a.length ? a : srcs;
+  }
+  function vsPlay(it) {
+    var my = ++VS.token;
+    VS.cur = it; VS.srcs = vsOrder(it.srcs); VS.si = 0; VS.played = 0; VS.clipMs = vsClipMs(); VS.rate = vsSpeed(); VS.seeked = false;
+    VS.paused = false; $('vspp').textContent = 'Pause';
+    vsMsg(''); $('vsprog').style.width = '0';
+    $('vscap').textContent = 'r/' + it.sub + (it.title ? '  \u00B7  ' + it.title : '');
+    try { vsv.poster = it.poster || ''; } catch (e) {}
+    vsTry(my);
+  }
+  function vsTry(my) {
+    if (!VS.open || my !== VS.token) return;
+    if (VS.si >= VS.srcs.length) {                 // nothing played: move on
+      vsMsg("Couldn't play this one. If \u201cBlock videos\u201d is ticked in the \u2699 menu, untick it.");
+      setTimeout(function () { if (VS.open && my === VS.token) vsNext(); }, 1500);
+      return;
+    }
+    vsv.muted = VS.o.sound !== 'y';
+    vsv.src = VS.srcs[VS.si++];
+    vsv.defaultPlaybackRate = VS.rate;
+    try { vsv.load(); } catch (e) {}
+    vsv.playbackRate = VS.rate;
+    var pr = vsv.play();
+    if (pr && pr.catch) pr.catch(function () {
+      if (my !== VS.token) return;
+      vsv.muted = true;                            // the phone refused sound without a tap: play it muted instead
+      var p2 = vsv.play(); if (p2 && p2.catch) p2.catch(function () { vsMsg('Tap Play to start'); });
+    });
+  }
+  vsv.addEventListener('error', function () { vsTry(VS.token); });
+  vsv.addEventListener('loadedmetadata', function () {
+    vsv.playbackRate = VS.rate;
+    if (VS.seeked) return;
+    VS.seeked = true;
+    var d = vsv.duration;
+    if (VS.o.start === 'rand' && isFinite(d) && d > 3) {
+      var room = VS.clipMs ? Math.max(0, d - (VS.clipMs / 1000) * VS.rate) : d * 0.7;
+      try { vsv.currentTime = Math.random() * room; } catch (e) {}
+    }
+  });
+  vsv.addEventListener('playing', function () { vsMsg(''); vsv.playbackRate = VS.rate; });
+  vsv.addEventListener('ended', function () {
+    if (!VS.open) return;
+    if (VS.clipMs && VS.o.loop === 'y' && VS.played < VS.clipMs) {   // shorter than the chosen time: go round again
+      try { vsv.currentTime = 0; } catch (e) {}
+      var p = vsv.play(); if (p && p.catch) p.catch(function () {});
+      return;
+    }
+    vsNext();
+  });
+  function vsTick() {
+    var now = Date.now(), dt = now - VS.last; VS.last = now;
+    if (!VS.open || !VS.cur) return;
+    if (!vsv.paused && !vsv.seeking && vsv.readyState >= 3) VS.played += Math.min(dt, 500);
+    var frac;
+    if (VS.clipMs) frac = VS.played / VS.clipMs;
+    else frac = vsv.duration && isFinite(vsv.duration) ? vsv.currentTime / vsv.duration : 0;
+    $('vsprog').style.width = Math.min(100, Math.max(0, frac * 100)) + '%';
+    if (VS.clipMs && VS.played >= VS.clipMs) vsNext();
+  }
+
+  // ---- moving through the videos
+  function vsNext() {
+    if (!VS.open) return;
+    if (VS.idx < VS.hist.length - 1) { VS.idx++; vsPlay(VS.hist[VS.idx]); return; }
+    if (!VS.pool.length) {
+      vsMsg('Finding videos...');
+      VS.waiters.push(function () { if (VS.open) vsNext(); });
+      vsFill(4);
+      return;
+    }
+    var it = VS.pool.shift();
+    VS.hist.push(it); if (VS.hist.length > 60) { VS.hist.shift(); }
+    VS.idx = VS.hist.length - 1;
+    vsPlay(it);
+    if (VS.pool.length < 2) vsFill(4);
+  }
+  function vsPrev() { if (VS.idx > 0) { VS.idx--; vsPlay(VS.hist[VS.idx]); } }
+
+  // ---- open / close
+  function vsStart() {
+    $('vspanel').style.display = 'none';
+    if (!VS.subs.length) { vsPanel(); $('vsnote').textContent = 'Add at least one subreddit.'; return; }
+    VS.pool = []; VS.hist = []; VS.idx = -1; VS.q = {}; VS.cursors = {}; VS.seen = {}; VS.fails = {}; VS.busy = null; VS.waiters = [];
+    vsNext();
+  }
+  function openVideos() {
+    vsLoad();
+    VS.open = true;
+    vsEl.style.display = 'block';
+    document.body.style.overflow = 'hidden';
+    immersive(true);
+    history.pushState({ vs: 1 }, '');
+    VS.last = Date.now(); clearInterval(VS.tick); VS.tick = setInterval(vsTick, 200);
+    vsMenuBuild();
+    if (VS.subs.length) vsStart(); else vsPanel();
+  }
+  function closeVideos(fromPop) {
+    if (!VS.open) return;
+    VS.open = false; VS.token++;
+    clearInterval(VS.tick);
+    try { vsv.pause(); vsv.removeAttribute('src'); vsv.load(); } catch (e) {}
+    vsEl.style.display = 'none';
+    $('vspanel').style.display = 'none'; $('vsmenu').style.display = 'none';
+    document.body.style.overflow = '';
+    immersive(false);
+    if (!fromPop) history.back();
+  }
+  window.addEventListener('popstate', function () { if (VS.open) closeVideos(true); });
+  window.vsBack = function () { if (VS.open) { closeVideos(false); return true; } return false; };
+
+  // ---- subreddit picker
+  function vsPanel() {
+    $('vsmenu').style.display = 'none';
+    vsChips();
+    $('vspanel').style.display = 'block';
+    try { vsv.pause(); } catch (e) {}
+  }
+  function vsChips() {
+    var box = $('vschips'); box.textContent = '';
+    VS.subs.forEach(function (n) {
+      var c = document.createElement('button');
+      c.type = 'button'; c.className = 'chip on'; c.textContent = 'r/' + n + '  \u2715';
+      c.addEventListener('click', function () { VS.subs.splice(VS.subs.indexOf(n), 1); vsStore(); vsChips(); });
+      box.appendChild(c);
+    });
+  }
+  function vsAddName() {
+    var inp = $('vsadd'), n = inp.value.trim().replace(/^\/?r\//i, '').replace(/[^A-Za-z0-9_]/g, '');
+    if (n.length < 2) return;
+    if (VS.subs.indexOf(n) < 0) VS.subs.push(n);
+    inp.value = ''; vsStore(); vsChips();
+  }
+  $('vsaddbtn').addEventListener('click', vsAddName);
+  $('vsadd').addEventListener('keydown', function (e) { if (e.key === 'Enter') vsAddName(); });
+  $('vsuse').addEventListener('click', function () {
+    shLoad();
+    SH.subs.forEach(function (n) { if (VS.subs.indexOf(n) < 0) VS.subs.push(n); });
+    vsStore(); vsChips();
+    $('vsnote').textContent = SH.subs.length ? '' : 'Your Shuffle list is empty.';
+  });
+  $('vsgo').addEventListener('click', function () { vsStore(); vsStart(); });
+  $('vssubs').addEventListener('click', vsPanel);
+
+  // ---- options menu
+  var VS_MENU = [
+    ['Play each video for', 'clip', [['whole', 'Whole video'], ['5', '5 s'], ['10', '10 s'], ['15', '15 s'], ['30', '30 s'], ['60', '60 s'], ['rand', 'Random 5-20 s']]],
+    ['Playback speed', 'speed', [['0.5', '0.5\u00D7'], ['0.75', '0.75\u00D7'], ['1', '1\u00D7'], ['1.5', '1.5\u00D7'], ['2', '2\u00D7'], ['3', '3\u00D7'], ['rand', 'Random']]],
+    ['Start at', 'start', [['begin', 'Beginning'], ['rand', 'Random point']]],
+    ['If a video is shorter than the time', 'loop', [['y', 'Loop it'], ['n', 'Go to the next']]]
+  ];
+  function vsMenuBuild() {
+    var m = $('vsmenu'); m.textContent = '';
+    VS_MENU.forEach(function (g) {
+      var l = document.createElement('div'); l.className = 'lbl'; l.textContent = g[0]; m.appendChild(l);
+      var row = document.createElement('div'); row.className = 'grp'; m.appendChild(row);
+      g[2].forEach(function (c) {
+        var b = document.createElement('button'); b.type = 'button'; b.textContent = c[1];
+        if (VS.o[g[1]] === c[0]) b.className = 'on';
+        b.addEventListener('click', function () {
+          VS.o[g[1]] = c[0]; vsStore();
+          Array.prototype.forEach.call(row.children, function (x) { x.className = ''; }); b.className = 'on';
+          if (g[1] === 'speed') { VS.rate = vsSpeed(); vsv.playbackRate = VS.rate; }
+          if (g[1] === 'clip') { VS.clipMs = vsClipMs(); VS.played = 0; }
+        });
+        row.appendChild(b);
+      });
+    });
+    vsSndLabel();
+  }
+  function vsSndLabel() { $('vssnd').textContent = VS.o.sound === 'y' && !vsv.muted ? 'Sound on' : 'Sound off'; }
+  $('vsopt').addEventListener('click', function () { var m = $('vsmenu'); m.style.display = m.style.display === 'block' ? 'none' : 'block'; });
+  $('vssnd').addEventListener('click', function () {
+    VS.o.sound = (VS.o.sound === 'y' && !vsv.muted) ? 'n' : 'y';
+    vsv.muted = VS.o.sound !== 'y'; vsStore(); vsSndLabel();
+  });
+  $('vspp').addEventListener('click', function () {
+    if (vsv.paused) { var p = vsv.play(); if (p && p.catch) p.catch(function () {}); $('vspp').textContent = 'Pause'; }
+    else { vsv.pause(); $('vspp').textContent = 'Play'; }
+  });
+  $('vsnext').addEventListener('click', vsNext);
+  $('vsprev').addEventListener('click', vsPrev);
+  $('vsclose').addEventListener('click', function () { closeVideos(false); });
+  $('vidbtn').addEventListener('click', openVideos);
+  // tap the video: next (left edge: previous), swipe sideways: next / previous
+  var vsx = 0, vsy = 0, vswiped = false;
+  $('vstage').addEventListener('touchstart', function (e) { var t = e.touches[0]; vsx = t.clientX; vsy = t.clientY; vswiped = false; }, { passive: true });
+  $('vstage').addEventListener('touchend', function (e) {
+    var t = e.changedTouches[0], dx = t.clientX - vsx, dy = t.clientY - vsy;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) { vswiped = true; if (dx < 0) vsNext(); else vsPrev(); }
+  }, { passive: true });
+  $('vstage').addEventListener('click', function (e) {
+    $('vsmenu').style.display = 'none';
+    if (vswiped) { vswiped = false; return; }
+    if (e.clientX / window.innerWidth < 0.3) vsPrev(); else vsNext();
+  });
 
   // ---------- the Games screen ----------
   function gmRenderHub() {
