@@ -287,6 +287,9 @@ body.gaming #spd,body.gaming #pace,body.gaming #pacehud,body.gaming #pacetxt,bod
   // ---------- talking to Reddit ----------
   // The app can download pages for us with the browser's login cookies (window.Android);
   // if that isn't there we fall back to the page's own fetch().
+  function dbg(m) { try { if (window.Android && window.Android.log) window.Android.log(String(m)); } catch (e) {} }
+  window.addEventListener('error', function (e) { dbg('JS error: ' + e.message + ' (line ' + (e.lineno || '?') + ')'); });
+  window.addEventListener('unhandledrejection', function (e) { dbg('JS promise error: ' + ((e.reason && e.reason.message) || e.reason)); });
   var nativeCbs = {}, nid = 0;
   window.__nativeCb = function (id, status, body) {
     var cb = nativeCbs[id];
@@ -301,7 +304,7 @@ body.gaming #spd,body.gaming #pace,body.gaming #pacehud,body.gaming #pacetxt,bod
       };
       try { window.Android.fetch(id, path); } catch (e) { delete nativeCbs[id]; rej(e); return; }
       setTimeout(function () {
-        if (nativeCbs[id]) { delete nativeCbs[id]; rej(new Error('timed out')); }
+        if (nativeCbs[id]) { delete nativeCbs[id]; dbg('request timed out after 25 s: ' + path.slice(0, 120)); rej(new Error('timed out')); }
       }, 25000);
     });
   }
@@ -343,6 +346,7 @@ body.gaming #spd,body.gaming #pace,body.gaming #pacehud,body.gaming #pacetxt,bod
         var t = pageTitle(res.body);
         trace.push(r.n + ': ' + (okR(res) ? 'not ' + kind + (t ? ' (' + t + ')' : '') : 'HTTP ' + res.status));
         if (!first) first = res;
+        if (res.status === 429) { dbg('rate limited (HTTP 429) on route ' + r.n + ', not trying the other routes'); return first; }
         return next(i + 1);
       }, function (e) {
         trace.push(r.n + ': ' + (e && e.message ? e.message : 'error'));
@@ -2330,7 +2334,7 @@ body.gaming #spd,body.gaming #pace,body.gaming #pacehud,body.gaming #pacetxt,bod
   var VS = { open: false, subs: [], q: {}, cursors: {}, seen: {}, fails: {}, plain: {}, sPosts: {}, sMiss: {}, pool: [], hist: [], idx: -1, busy: null, waiters: [], token: 0,
              cur: null, plan: [], pi: 0, aList: null, ai: 0, aTap: false, isImg: false, wd: null,
              played: 0, clipMs: 0, rate: 1, paused: false, tick: null, last: 0,
-             stat: { fetches: 0, posts: 0, found: 0 }, lastErr: '', failStreak: 0,
+             stat: { fetches: 0, posts: 0, found: 0 }, lastErr: '', failStreak: 0, rl: 0, rlT: null,
              o: { clip: 'whole', speed: '1', start: 'begin', loop: 'y', sound: 'y', gif: 'y' } };
   var vsEl = $('vs'), vsv = $('vsv'), vsimg = $('vsimg');
   var vsa = document.createElement('audio');
@@ -2405,11 +2409,13 @@ body.gaming #spd,body.gaming #pace,body.gaming #pacehud,body.gaming #pacetxt,bod
     var k = keys[Math.floor(Math.random() * keys.length)], qi = k[0], sort = k[1];
     var key = sub + '|' + (qi < 0 ? 'p' : qi) + '|' + sort;
     var wait = Math.max(0, SH.nextAt - Date.now());
-    SH.nextAt = Math.max(Date.now(), SH.nextAt) + 1500;
+    SH.nextAt = Math.max(Date.now(), SH.nextAt) + 2500;
     return new Promise(function (ok) { setTimeout(ok, wait); }).then(function () {
+      dbg('videos: ' + (useSearch ? 'search' : 'listing') + ' r/' + sub + ' (' + sort + (qi === 1 ? ', gifs' : '') + ')');
       return useSearch ? vsFetchJson(vsPath(sub, qi, sort, VS.cursors[key] || null)) : shFetch(sub, sort, VS.cursors[key] || null);
     }).then(function (res) {
       VS.cursors[key] = res.after || false;
+      VS.rl = 0;
       VS.stat.fetches++; VS.stat.posts += res.items.length;
       var q = VS.q[sub] || (VS.q[sub] = []), added = vsAddItems(q, res.items, sub);
       shuffleArr(q);
@@ -2420,16 +2426,33 @@ body.gaming #spd,body.gaming #pace,body.gaming #pacehud,body.gaming #pacetxt,bod
         if (!VS.sPosts[sub] || VS.sMiss[sub] >= 2) VS.plain[sub] = true;     // search gave nothing useful here: scan the normal listing instead
       }
       VS.fails[sub] = added ? 0 : (VS.fails[sub] || 0) + 0.5;
+      dbg('videos: r/' + sub + ' gave ' + res.items.length + ' posts, ' + added + ' playable (total found ' + VS.stat.found + ')');
       vsProgress();
     }, function (e) {
-      VS.stat.fetches++;
+      var st = e && e.status;
       try { VS.lastErr = friendly(e); } catch (x) { VS.lastErr = (e && e.message) || 'network error'; }
-      if (/HTTP (429|403)/.test((e && e.message) || '')) {
-        SH.nextAt = Date.now() + 60000;
-        if (VS.waiters.length) vsMsg('Reddit asked us to slow down. Waiting a minute...');
-      } else if (useSearch) { VS.plain[sub] = true; vsProgress(); }
+      if (st === 429) {                              // a real rate limit: back off for longer each time, with a visible countdown
+        VS.rl++;
+        var sec = Math.min(300, 45 * Math.pow(2, VS.rl - 1));
+        SH.nextAt = Date.now() + sec * 1000;
+        dbg('videos: HTTP 429 for r/' + sub + ', waiting ' + sec + ' s (attempt ' + VS.rl + ')');
+        vsRateWait(sec);
+        return;
+      }
+      VS.stat.fetches++;
+      dbg('videos: ' + (useSearch ? 'search' : 'listing') + ' for r/' + sub + ' failed: ' + ((e && e.message) || e));
+      if (useSearch) { VS.plain[sub] = true; vsProgress(); }   // search refused here (for example 403): scan the normal listing instead
       else { VS.fails[sub] = (VS.fails[sub] || 0) + 1; vsProgress(); }
     });
+  }
+  function vsRateWait(sec) {
+    clearInterval(VS.rlT);
+    var end = Date.now() + sec * 1000;
+    VS.rlT = setInterval(function () {
+      var left = Math.ceil((end - Date.now()) / 1000);
+      if (left <= 0 || !VS.open) { clearInterval(VS.rlT); return; }
+      if (VS.waiters.length && !VS.pool.length) vsMsg('Reddit asked us to slow down.\nTrying again in ' + left + ' s');
+    }, 1000);
   }
   function vsProgress() {
     if (VS.open && VS.waiters.length && !VS.pool.length)
@@ -2442,6 +2465,7 @@ body.gaming #spd,body.gaming #pace,body.gaming #pacehud,body.gaming #pacetxt,bod
     function one() {
       if (!VS.open || VS.pool.length >= target || tries++ >= 30) return Promise.resolve();
       if (VS.stat.found === 0 && VS.stat.fetches >= 12) return Promise.resolve();      // nothing after a dozen tries: stop and say why
+      if (VS.rl >= 3) return Promise.resolve();                                         // Reddit keeps refusing: stop and say so
       var live = VS.subs.filter(function (x) { return (VS.fails[x] || 0) < 3; });
       if (!live.length) return Promise.resolve();
       var ready = live.filter(function (x) { return (VS.q[x] || []).length > 0; });
@@ -2459,7 +2483,9 @@ body.gaming #spd,body.gaming #pace,body.gaming #pacehud,body.gaming #pacetxt,bod
     if (VS.pool.length) { vsWake(); return; }
     VS.waiters = [];
     if (!VS.open) return;
-    if (VS.stat.posts === 0)
+    if (VS.rl >= 3)
+      vsMsg('Reddit keeps saying slow down (HTTP 429).\nClose this screen and try again in a few minutes. The debug console on the main menu shows the details.');
+    else if (VS.stat.posts === 0)
       vsMsg("Couldn't load these subreddits" + (VS.lastErr ? ': ' + VS.lastErr : '.') + "\nTap Subreddits to change them.");
     else
       vsMsg('Checked ' + VS.stat.posts + ' posts and found no videos in them.\nThese may be picture-only subreddits. Tap Subreddits and add ones that have videos.');
@@ -2497,7 +2523,11 @@ body.gaming #spd,body.gaming #pace,body.gaming #pacehud,body.gaming #pacetxt,bod
       if (VS.o.sound === 'y' && !vsa.muted) { VS.aTap = true; $('vssnd').textContent = 'Tap for sound'; }
     });
   }
-  vsa.addEventListener('error', function () { if (vsa.getAttribute('src')) vsAudioLoad(); });
+  vsa.addEventListener('error', function () {
+    if (!vsa.getAttribute('src')) return;
+    dbg('videos: sound file failed (' + (vsa.error ? vsa.error.code : '?') + '): ' + vsa.getAttribute('src').slice(-30));
+    vsAudioLoad();
+  });
 
   // ---- playing
   function vsClipMs() {
@@ -2546,6 +2576,7 @@ body.gaming #spd,body.gaming #pace,body.gaming #pacehud,body.gaming #pacetxt,bod
     VS.isImg = false;
     vsimg.style.display = 'none'; vsimg.removeAttribute('src'); vsv.style.display = 'block';
     VS.plan = vsPlan(it.srcs); VS.pi = 0;
+    dbg('videos: play r/' + it.sub + ' ' + (VS.plan[0] ? VS.plan[0].v.slice(0, 110) : 'no source') + (VS.plan[0] && VS.plan[0].a ? ' (+separate sound)' : ''));
     try { vsv.poster = it.poster || ''; } catch (e) {}
     vsMsg('Loading...');
     vsTry(my);
@@ -2564,6 +2595,7 @@ body.gaming #spd,body.gaming #pace,body.gaming #pacehud,body.gaming #pacetxt,bod
       return;
     }
     var c = VS.plan[VS.pi++];
+    dbg('videos: trying source ' + VS.pi + '/' + VS.plan.length + ': ' + c.v.slice(0, 110));
     vsAudioSet(c.a);
     vsv.muted = c.a ? true : VS.o.sound !== 'y';
     vsv.src = c.v;
@@ -2577,10 +2609,14 @@ body.gaming #spd,body.gaming #pace,body.gaming #pacehud,body.gaming #pacetxt,bod
       var p2 = vsv.play(); if (p2 && p2.catch) p2.catch(function () { vsMsg('Tap Play to start'); });
     });
     VS.wd = setTimeout(function () {               // loading but never starting: give up on this file
-      if (VS.open && my === VS.token && vsv.readyState < 3) vsTry(my);
+      if (VS.open && my === VS.token && vsv.readyState < 3) { dbg('videos: no start after 12 s (readyState ' + vsv.readyState + ', network ' + vsv.networkState + '), next source'); vsTry(my); }
     }, 12000);
   }
-  vsv.addEventListener('error', function () { vsTry(VS.token); });
+  vsv.addEventListener('error', function () {
+    var er = vsv.error;
+    dbg('videos: video error code ' + (er ? er.code : '?') + (er && er.message ? ' ' + er.message : '') + ' (1 aborted, 2 network, 3 decode, 4 not supported / blocked)');
+    vsTry(VS.token);
+  });
   vsv.addEventListener('loadedmetadata', function () {
     vsv.playbackRate = VS.rate;
     if (VS.seeked) return;
@@ -2593,6 +2629,7 @@ body.gaming #spd,body.gaming #pace,body.gaming #pacehud,body.gaming #pacetxt,bod
   });
   vsv.addEventListener('playing', function () {
     VS.failStreak = 0; clearTimeout(VS.wd); vsMsg(''); vsv.playbackRate = VS.rate; vsAudioPlay();
+    dbg('videos: playing ' + Math.round(vsv.videoWidth) + 'x' + Math.round(vsv.videoHeight) + (VS.aList ? ', sound file ' + (vsa.getAttribute('src') || '').slice(-22) : ', sound from the video itself'));
   });
   vsv.addEventListener('pause', function () { if (VS.aList) { try { vsa.pause(); } catch (e) {} } });
   vsv.addEventListener('waiting', function () { if (VS.aList) { try { vsa.pause(); } catch (e) {} } });
@@ -2651,7 +2688,8 @@ body.gaming #spd,body.gaming #pace,body.gaming #pacehud,body.gaming #pacetxt,bod
     if (!VS.subs.length) { vsPanel(); $('vsnote').textContent = 'Add at least one subreddit.'; return; }
     VS.pool = []; VS.hist = []; VS.idx = -1; VS.q = {}; VS.cursors = {}; VS.seen = {}; VS.fails = {}; VS.plain = {}; VS.sPosts = {}; VS.sMiss = {};
     VS.busy = null; VS.waiters = [];
-    VS.stat = { fetches: 0, posts: 0, found: 0 }; VS.lastErr = ''; VS.failStreak = 0;
+    VS.stat = { fetches: 0, posts: 0, found: 0 }; VS.lastErr = ''; VS.failStreak = 0; VS.rl = 0; clearInterval(VS.rlT);
+    dbg('videos: start, subreddits = ' + VS.subs.join(', ') + ', options = ' + JSON.stringify(VS.o));
     vsNext();
   }
   function openVideos() {
@@ -2668,7 +2706,7 @@ body.gaming #spd,body.gaming #pace,body.gaming #pacehud,body.gaming #pacetxt,bod
   function closeVideos(fromPop) {
     if (!VS.open) return;
     VS.open = false; VS.token++;
-    clearInterval(VS.tick); clearTimeout(VS.wd);
+    clearInterval(VS.tick); clearTimeout(VS.wd); clearInterval(VS.rlT);
     vsAudioStop();
     try { vsv.pause(); vsv.removeAttribute('src'); vsv.load(); } catch (e) {}
     try { vsimg.removeAttribute('src'); } catch (e) {}
