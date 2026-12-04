@@ -61,6 +61,7 @@ select{flex:0 0 auto;max-width:42%}
 #vs{display:none;position:fixed;top:0;right:0;bottom:0;left:0;z-index:31;background:#000;touch-action:manipulation}
 #vstage{position:absolute;top:0;right:0;bottom:0;left:0;display:flex;align-items:center;justify-content:center}
 #vsv{width:100%;height:100%;object-fit:contain;background:#000}
+#vsimg{display:none;width:100%;height:100%;object-fit:contain;background:#000}
 #vstop{position:absolute;z-index:3;top:calc(env(safe-area-inset-top) + 10px);left:10px;right:10px;display:flex;gap:8px}
 #vstop .sp,#vsbot .sp{flex:1}
 #vstop button,#vsbot button,#vspanel button.b{font:inherit;color:#fff;background:rgba(30,30,34,.85);border:0;border-radius:22px;padding:10px 16px}
@@ -246,7 +247,7 @@ body.gaming #spd,body.gaming #pace,body.gaming #pacehud,body.gaming #pacetxt,bod
   </div>
 </div>
 <div id="vs">
-  <div id="vstage"><video id="vsv" playsinline preload="auto"></video></div>
+  <div id="vstage"><video id="vsv" playsinline preload="auto"></video><img id="vsimg" alt=""></div>
   <div id="vstop"><button id="vsclose" type="button">&#10005;</button><span class="sp"></span><button id="vssubs" type="button">Subreddits</button><button id="vssnd" type="button">Sound on</button></div>
   <div id="vsmsg"></div>
   <div id="vscap"></div>
@@ -2322,13 +2323,21 @@ body.gaming #spd,body.gaming #pace,body.gaming #pacehud,body.gaming #pacetxt,bod
   }
 
   // ======================================================================================
-  // VIDEO MODE: full screen, videos only, own subreddit list, clip length and playback speed
+  // VIDEO MODE: full screen, videos and GIFs only, own subreddit list, clip length and playback speed
+  //  - the list is built with Reddit's own search (links to video sites only), not by scanning whole subreddits
+  //  - Reddit keeps the sound of its videos in a separate file, so a hidden <audio> is played in step with the video
   // ======================================================================================
-  var VS = { open: false, subs: [], q: {}, cursors: {}, seen: {}, fails: {}, pool: [], hist: [], idx: -1, busy: null, waiters: [], token: 0,
-             cur: null, srcs: [], si: 0, played: 0, clipMs: 0, paused: false, tick: null, last: 0, tries: 0,
+  var VS = { open: false, subs: [], q: {}, cursors: {}, seen: {}, fails: {}, plain: {}, sPosts: {}, sMiss: {}, pool: [], hist: [], idx: -1, busy: null, waiters: [], token: 0,
+             cur: null, plan: [], pi: 0, aList: null, ai: 0, aTap: false, isImg: false, wd: null,
+             played: 0, clipMs: 0, rate: 1, paused: false, tick: null, last: 0,
              stat: { fetches: 0, posts: 0, found: 0 }, lastErr: '', failStreak: 0,
-             o: { clip: 'whole', speed: '1', start: 'begin', loop: 'y', sound: 'y' } };
-  var vsEl = $('vs'), vsv = $('vsv');
+             o: { clip: 'whole', speed: '1', start: 'begin', loop: 'y', sound: 'y', gif: 'y' } };
+  var vsEl = $('vs'), vsv = $('vsv'), vsimg = $('vsimg');
+  var vsa = document.createElement('audio');
+  vsa.preload = 'auto'; vsa.style.display = 'none'; vsEl.appendChild(vsa);
+  var VQ = 'site:v.redd.it OR site:redgifs.com OR site:streamable.com OR site:gfycat.com';
+  var GQ = 'url:gif OR url:gifv';
+
   function vsLoad() {
     try { VS.subs = JSON.parse(localStorage.getItem('vs_subs') || '[]'); } catch (e) { VS.subs = []; }
     try { var o = JSON.parse(localStorage.getItem('vs_opts') || 'null'); if (o) for (var k in o) VS.o[k] = o[k]; } catch (e) {}
@@ -2338,31 +2347,78 @@ body.gaming #spd,body.gaming #pace,body.gaming #pacehud,body.gaming #pacetxt,bod
   }
   function vsMsg(t) { var m = $('vsmsg'); m.textContent = t || ''; m.style.display = t ? 'block' : 'none'; }
 
-  // ---- fetching: same routes and pacing as the picture shuffle, but only posts that carry a video are kept
+  // ---- finding videos
+  function vsPath(sub, qi, sort, aft) {
+    var p = sort.split(':'), s = p[0], t = p[1] || (s === 'top' ? 'all' : '');
+    return '/r/' + sub + '/search.json?raw_json=1&limit=100&restrict_sr=on&include_over_18=on&q=' + encodeURIComponent(qi === 1 ? GQ : VQ) +
+           '&sort=' + s + (t ? '&t=' + t : '') + (aft ? '&after=' + encodeURIComponent(aft) : '');
+  }
+  function vsFetchJson(path) {
+    return getText(path, 'json').then(function (r) {
+      if (!okR(r)) throw HttpErr(r.status, r.body);
+      var j = JSON.parse(r.body), ch = (j && j.data && j.data.children) || [];
+      return { items: ch.filter(function (c) { return c.kind === 't3' && c.data && !c.data.stickied; }).map(function (c) { return c.data; }),
+               after: j.data ? j.data.after : null };
+    });
+  }
+  function vsGifUrl(d) {                          // a plain .gif that has no video version
+    try {
+      var o = d;
+      if (d.crosspost_parent_list && d.crosspost_parent_list.length && !d.preview) o = d.crosspost_parent_list[0];
+      var v = o.preview && o.preview.images && o.preview.images[0] && o.preview.images[0].variants;
+      if (v && v.gif && v.gif.source && v.gif.source.url) return v.gif.source.url;
+      if (/^https?:\/\/[^ ]+\.gif(\?|$)/i.test(o.url || '')) return o.url;
+    } catch (e) {}
+    return '';
+  }
+  function vsAddItems(q, items, sub) {
+    var added = 0;
+    items.forEach(function (d) {
+      var info, id, it;
+      try { info = pics(d); } catch (e) { return; }
+      if (info.album) return;
+      if (info.vsrc.length) {
+        id = info.vsrc[0];
+        it = { srcs: info.vsrc, poster: info.list[0] ? info.list[0].u : '', title: d.title || '', sub: sub, gif: '' };
+      } else if (VS.o.gif === 'y') {
+        id = vsGifUrl(d); if (!id) return;
+        it = { srcs: [], poster: '', title: d.title || '', sub: sub, gif: id };
+      } else return;
+      if (VS.seen[id]) return;
+      VS.seen[id] = 1; q.push(it); added++;
+    });
+    return added;
+  }
   function vsFetchSub(sub) {
-    var open = SORTS.filter(function (x) { return VS.cursors[sub + '|' + x] !== false; });
-    if (!open.length) { VS.fails[sub] = 3; return Promise.resolve(); }
-    var sort = open[Math.floor(Math.random() * open.length)], key = sub + '|' + sort;
+    var useSearch = !VS.plain[sub], keys = [];
+    if (useSearch) {
+      (VS.o.gif === 'y' ? [0, 1] : [0]).forEach(function (qi) {
+        SORTS.forEach(function (s) { if (VS.cursors[sub + '|' + qi + '|' + s] !== false) keys.push([qi, s]); });
+      });
+    } else {
+      SORTS.forEach(function (s) { if (VS.cursors[sub + '|p|' + s] !== false) keys.push([-1, s]); });
+    }
+    if (!keys.length) {
+      if (useSearch) VS.plain[sub] = true; else VS.fails[sub] = 3;
+      return Promise.resolve();
+    }
+    var k = keys[Math.floor(Math.random() * keys.length)], qi = k[0], sort = k[1];
+    var key = sub + '|' + (qi < 0 ? 'p' : qi) + '|' + sort;
     var wait = Math.max(0, SH.nextAt - Date.now());
     SH.nextAt = Math.max(Date.now(), SH.nextAt) + 1500;
     return new Promise(function (ok) { setTimeout(ok, wait); }).then(function () {
-      return shFetch(sub, sort, VS.cursors[key] || null);
+      return useSearch ? vsFetchJson(vsPath(sub, qi, sort, VS.cursors[key] || null)) : shFetch(sub, sort, VS.cursors[key] || null);
     }).then(function (res) {
       VS.cursors[key] = res.after || false;
       VS.stat.fetches++; VS.stat.posts += res.items.length;
-      var q = VS.q[sub] || (VS.q[sub] = []), added = 0;
-      res.items.forEach(function (d) {
-        var info;
-        try { info = pics(d); } catch (e) { return; }
-        if (info.album || !info.vsrc.length) return;
-        var id = info.vsrc[0];
-        if (VS.seen[id]) return;
-        VS.seen[id] = 1;
-        q.push({ srcs: info.vsrc, poster: info.list[0] ? info.list[0].u : '', title: d.title || '', sub: sub });
-        added++;
-      });
+      var q = VS.q[sub] || (VS.q[sub] = []), added = vsAddItems(q, res.items, sub);
       shuffleArr(q);
       VS.stat.found += added;
+      if (useSearch) {
+        VS.sPosts[sub] = (VS.sPosts[sub] || 0) + res.items.length;
+        VS.sMiss[sub] = added ? 0 : (VS.sMiss[sub] || 0) + 1;
+        if (!VS.sPosts[sub] || VS.sMiss[sub] >= 2) VS.plain[sub] = true;     // search gave nothing useful here: scan the normal listing instead
+      }
       VS.fails[sub] = added ? 0 : (VS.fails[sub] || 0) + 0.5;
       vsProgress();
     }, function (e) {
@@ -2371,7 +2427,8 @@ body.gaming #spd,body.gaming #pace,body.gaming #pacehud,body.gaming #pacetxt,bod
       if (/HTTP (429|403)/.test((e && e.message) || '')) {
         SH.nextAt = Date.now() + 60000;
         if (VS.waiters.length) vsMsg('Reddit asked us to slow down. Waiting a minute...');
-      } else { VS.fails[sub] = (VS.fails[sub] || 0) + 1; vsProgress(); }
+      } else if (useSearch) { VS.plain[sub] = true; vsProgress(); }
+      else { VS.fails[sub] = (VS.fails[sub] || 0) + 1; vsProgress(); }
     });
   }
   function vsProgress() {
@@ -2408,6 +2465,40 @@ body.gaming #spd,body.gaming #pace,body.gaming #pacehud,body.gaming #pacetxt,bod
       vsMsg('Checked ' + VS.stat.posts + ' posts and found no videos in them.\nThese may be picture-only subreddits. Tap Subreddits and add ones that have videos.');
   }
 
+  // ---- sound: Reddit's video file has no audio, the sound is a separate file next to it
+  function vsAudioStop() {
+    VS.aList = null; VS.ai = 0; VS.aTap = false;
+    try { vsa.pause(); vsa.removeAttribute('src'); vsa.load(); } catch (e) {}
+  }
+  function vsAudioSet(list) {
+    vsAudioStop();
+    if (!list) return;
+    VS.aList = list; VS.ai = 0; vsAudioLoad();
+  }
+  function vsAudioLoad() {
+    if (!VS.aList || VS.ai >= VS.aList.length) {   // no sound file found: the video plays silently
+      VS.aList = null;
+      try { vsa.pause(); vsa.removeAttribute('src'); } catch (e) {}
+      vsv.muted = VS.o.sound !== 'y';
+      return;
+    }
+    vsa.muted = VS.o.sound !== 'y';
+    vsa.src = VS.aList[VS.ai++];
+    vsa.defaultPlaybackRate = VS.rate; vsa.playbackRate = VS.rate;
+    try { vsa.load(); } catch (e) {}
+    if (!vsv.paused) vsAudioPlay();
+  }
+  function vsAudioPlay() {
+    if (!VS.aList || !vsa.getAttribute('src')) return;
+    try { if (Math.abs(vsa.currentTime - vsv.currentTime) > 0.3) vsa.currentTime = vsv.currentTime; } catch (e) {}
+    vsa.playbackRate = VS.rate;
+    var p = vsa.play();
+    if (p && p.catch) p.catch(function () {
+      if (VS.o.sound === 'y' && !vsa.muted) { VS.aTap = true; $('vssnd').textContent = 'Tap for sound'; }
+    });
+  }
+  vsa.addEventListener('error', function () { if (vsa.getAttribute('src')) vsAudioLoad(); });
+
   // ---- playing
   function vsClipMs() {
     var c = VS.o.clip;
@@ -2419,25 +2510,52 @@ body.gaming #spd,body.gaming #pace,body.gaming #pacehud,body.gaming #pacetxt,bod
     if (VS.o.speed === 'rand') return [0.75, 1, 1.25, 1.5, 2][Math.floor(Math.random() * 5)];
     return +VS.o.speed || 1;
   }
-  function vsOrder(srcs) {                        // streams the phone cannot play by itself are left out
-    var hls = !!(vsv.canPlayType && vsv.canPlayType('application/vnd.apple.mpegurl'));
-    var a = srcs.filter(function (u) { return hls || !/\.m3u8/i.test(u); });
-    return a.length ? a : srcs;
+  function vsPlan(srcs) {                          // plain files first (with their separate sound), streams last
+    var plan = [], hls = [];
+    srcs.forEach(function (u) {
+      if (/\.m3u8/i.test(u)) { hls.push(u); return; }
+      var m = /^(https:\/\/v\.redd\.it\/[^\/?#]+)\/DASH_/i.exec(u);
+      plan.push({ v: u, a: m ? [m[1] + '/DASH_AUDIO_128.mp4', m[1] + '/DASH_audio.mp4', m[1] + '/DASH_AUDIO_64.mp4'] : null });
+    });
+    var canHls = !!(vsv.canPlayType && vsv.canPlayType('application/vnd.apple.mpegurl'));
+    hls.forEach(function (u) { if (canHls || !plan.length) plan.push({ v: u, a: null }); });
+    return plan;
   }
   function vsPlay(it) {
     var my = ++VS.token;
-    VS.cur = it; VS.srcs = vsOrder(it.srcs); VS.si = 0; VS.played = 0; VS.clipMs = vsClipMs(); VS.rate = vsSpeed(); VS.seeked = false;
-    VS.paused = false; $('vspp').textContent = 'Pause';
-    vsMsg(''); $('vsprog').style.width = '0';
+    clearTimeout(VS.wd);
+    VS.cur = it; VS.played = 0; VS.clipMs = vsClipMs(); VS.rate = vsSpeed(); VS.seeked = false;
+    VS.paused = false; $('vspp').textContent = 'Pause'; $('vsprog').style.width = '0';
     $('vscap').textContent = 'r/' + it.sub + (it.title ? '  \u00B7  ' + it.title : '');
+    vsAudioStop();
+    if (it.gif && !it.srcs.length) {               // a plain GIF file
+      VS.isImg = true;
+      try { vsv.pause(); vsv.removeAttribute('src'); vsv.load(); } catch (e) {}
+      vsv.style.display = 'none'; vsimg.style.display = 'block';
+      if (!VS.clipMs) VS.clipMs = 8000;
+      vsMsg('Loading...');
+      vsimg.onload = function () { if (my === VS.token) vsMsg(''); };
+      vsimg.onerror = function () {
+        if (my !== VS.token) return;
+        vsMsg("Couldn't load this GIF, trying the next...");
+        setTimeout(function () { if (VS.open && my === VS.token) vsNext(); }, 800);
+      };
+      vsimg.src = it.gif;
+      return;
+    }
+    VS.isImg = false;
+    vsimg.style.display = 'none'; vsimg.removeAttribute('src'); vsv.style.display = 'block';
+    VS.plan = vsPlan(it.srcs); VS.pi = 0;
     try { vsv.poster = it.poster || ''; } catch (e) {}
+    vsMsg('Loading...');
     vsTry(my);
   }
   function vsTry(my) {
     if (!VS.open || my !== VS.token) return;
-    if (VS.si >= VS.srcs.length) {                 // nothing played: move on
+    clearTimeout(VS.wd);
+    if (VS.pi >= VS.plan.length) {                 // nothing played
       VS.failStreak++;
-      if (VS.failStreak >= 3) {                     // several in a row failed: stop skipping and explain
+      if (VS.failStreak >= 3) {                    // several in a row failed: stop skipping and explain
         vsMsg('These videos will not play.\nMost likely \u201cBlock videos\u201d is ticked: open the \u2699 menu, go to Videos, untick it, then reopen this screen. Tap anywhere to try the next one.');
         return;
       }
@@ -2445,17 +2563,22 @@ body.gaming #spd,body.gaming #pace,body.gaming #pacehud,body.gaming #pacetxt,bod
       setTimeout(function () { if (VS.open && my === VS.token) vsNext(); }, 1200);
       return;
     }
-    vsv.muted = VS.o.sound !== 'y';
-    vsv.src = VS.srcs[VS.si++];
+    var c = VS.plan[VS.pi++];
+    vsAudioSet(c.a);
+    vsv.muted = c.a ? true : VS.o.sound !== 'y';
+    vsv.src = c.v;
     vsv.defaultPlaybackRate = VS.rate;
     try { vsv.load(); } catch (e) {}
     vsv.playbackRate = VS.rate;
     var pr = vsv.play();
     if (pr && pr.catch) pr.catch(function () {
       if (my !== VS.token) return;
-      vsv.muted = true;                            // the phone refused sound without a tap: play it muted instead
+      vsv.muted = true;                            // refused with sound: play it muted instead
       var p2 = vsv.play(); if (p2 && p2.catch) p2.catch(function () { vsMsg('Tap Play to start'); });
     });
+    VS.wd = setTimeout(function () {               // loading but never starting: give up on this file
+      if (VS.open && my === VS.token && vsv.readyState < 3) vsTry(my);
+    }, 12000);
   }
   vsv.addEventListener('error', function () { vsTry(VS.token); });
   vsv.addEventListener('loadedmetadata', function () {
@@ -2468,7 +2591,14 @@ body.gaming #spd,body.gaming #pace,body.gaming #pacehud,body.gaming #pacetxt,bod
       try { vsv.currentTime = Math.random() * room; } catch (e) {}
     }
   });
-  vsv.addEventListener('playing', function () { VS.failStreak = 0; vsMsg(''); vsv.playbackRate = VS.rate; });
+  vsv.addEventListener('playing', function () {
+    VS.failStreak = 0; clearTimeout(VS.wd); vsMsg(''); vsv.playbackRate = VS.rate; vsAudioPlay();
+  });
+  vsv.addEventListener('pause', function () { if (VS.aList) { try { vsa.pause(); } catch (e) {} } });
+  vsv.addEventListener('waiting', function () { if (VS.aList) { try { vsa.pause(); } catch (e) {} } });
+  vsv.addEventListener('seeked', function () {
+    if (VS.aList && !vsv.paused) { try { vsa.currentTime = vsv.currentTime; } catch (e) {} vsAudioPlay(); }
+  });
   vsv.addEventListener('ended', function () {
     if (!VS.open) return;
     if (VS.clipMs && VS.o.loop === 'y' && VS.played < VS.clipMs) {   // shorter than the chosen time: go round again
@@ -2481,10 +2611,18 @@ body.gaming #spd,body.gaming #pace,body.gaming #pacehud,body.gaming #pacetxt,bod
   function vsTick() {
     var now = Date.now(), dt = now - VS.last; VS.last = now;
     if (!VS.open || !VS.cur) return;
-    if (!vsv.paused && !vsv.seeking && vsv.readyState >= 3) VS.played += Math.min(dt, 500);
     var frac;
-    if (VS.clipMs) frac = VS.played / VS.clipMs;
-    else frac = vsv.duration && isFinite(vsv.duration) ? vsv.currentTime / vsv.duration : 0;
+    if (VS.isImg) {
+      if (!VS.paused) VS.played += Math.min(dt, 500);
+      frac = VS.played / VS.clipMs;
+    } else {
+      if (!vsv.paused && !vsv.seeking && vsv.readyState >= 3) VS.played += Math.min(dt, 500);
+      if (VS.aList && vsa.getAttribute('src') && !vsv.paused && !vsa.paused && Math.abs(vsa.currentTime - vsv.currentTime) > 0.4) {
+        try { vsa.currentTime = vsv.currentTime; } catch (e) {}      // keep the sound in step with the picture
+      }
+      if (VS.clipMs) frac = VS.played / VS.clipMs;
+      else frac = vsv.duration && isFinite(vsv.duration) ? vsv.currentTime / vsv.duration : 0;
+    }
     $('vsprog').style.width = Math.min(100, Math.max(0, frac * 100)) + '%';
     if (VS.clipMs && VS.played >= VS.clipMs) vsNext();
   }
@@ -2511,7 +2649,8 @@ body.gaming #spd,body.gaming #pace,body.gaming #pacehud,body.gaming #pacetxt,bod
   function vsStart() {
     $('vspanel').style.display = 'none';
     if (!VS.subs.length) { vsPanel(); $('vsnote').textContent = 'Add at least one subreddit.'; return; }
-    VS.pool = []; VS.hist = []; VS.idx = -1; VS.q = {}; VS.cursors = {}; VS.seen = {}; VS.fails = {}; VS.busy = null; VS.waiters = [];
+    VS.pool = []; VS.hist = []; VS.idx = -1; VS.q = {}; VS.cursors = {}; VS.seen = {}; VS.fails = {}; VS.plain = {}; VS.sPosts = {}; VS.sMiss = {};
+    VS.busy = null; VS.waiters = [];
     VS.stat = { fetches: 0, posts: 0, found: 0 }; VS.lastErr = ''; VS.failStreak = 0;
     vsNext();
   }
@@ -2529,8 +2668,10 @@ body.gaming #spd,body.gaming #pace,body.gaming #pacehud,body.gaming #pacetxt,bod
   function closeVideos(fromPop) {
     if (!VS.open) return;
     VS.open = false; VS.token++;
-    clearInterval(VS.tick);
+    clearInterval(VS.tick); clearTimeout(VS.wd);
+    vsAudioStop();
     try { vsv.pause(); vsv.removeAttribute('src'); vsv.load(); } catch (e) {}
+    try { vsimg.removeAttribute('src'); } catch (e) {}
     vsEl.style.display = 'none';
     $('vspanel').style.display = 'none'; $('vsmenu').style.display = 'none';
     document.body.style.overflow = '';
@@ -2578,7 +2719,8 @@ body.gaming #spd,body.gaming #pace,body.gaming #pacehud,body.gaming #pacetxt,bod
     ['Play each video for', 'clip', [['whole', 'Whole video'], ['5', '5 s'], ['10', '10 s'], ['15', '15 s'], ['30', '30 s'], ['60', '60 s'], ['rand', 'Random 5-20 s']]],
     ['Playback speed', 'speed', [['0.5', '0.5\u00D7'], ['0.75', '0.75\u00D7'], ['1', '1\u00D7'], ['1.5', '1.5\u00D7'], ['2', '2\u00D7'], ['3', '3\u00D7'], ['rand', 'Random']]],
     ['Start at', 'start', [['begin', 'Beginning'], ['rand', 'Random point']]],
-    ['If a video is shorter than the time', 'loop', [['y', 'Loop it'], ['n', 'Go to the next']]]
+    ['If a video is shorter than the time', 'loop', [['y', 'Loop it'], ['n', 'Go to the next']]],
+    ['Plain GIF files (next time you press Start)', 'gif', [['y', 'Include'], ['n', 'Skip']]]
   ];
   function vsMenuBuild() {
     var m = $('vsmenu'); m.textContent = '';
@@ -2591,21 +2733,26 @@ body.gaming #spd,body.gaming #pace,body.gaming #pacehud,body.gaming #pacetxt,bod
         b.addEventListener('click', function () {
           VS.o[g[1]] = c[0]; vsStore();
           Array.prototype.forEach.call(row.children, function (x) { x.className = ''; }); b.className = 'on';
-          if (g[1] === 'speed') { VS.rate = vsSpeed(); vsv.playbackRate = VS.rate; }
-          if (g[1] === 'clip') { VS.clipMs = vsClipMs(); VS.played = 0; }
+          if (g[1] === 'speed') { VS.rate = vsSpeed(); vsv.playbackRate = VS.rate; vsa.playbackRate = VS.rate; }
+          if (g[1] === 'clip') { VS.clipMs = vsClipMs() || (VS.isImg ? 8000 : 0); VS.played = 0; }
         });
         row.appendChild(b);
       });
     });
     vsSndLabel();
   }
-  function vsSndLabel() { $('vssnd').textContent = VS.o.sound === 'y' && !vsv.muted ? 'Sound on' : 'Sound off'; }
+  function vsSndLabel() { $('vssnd').textContent = VS.o.sound === 'y' ? 'Sound on' : 'Sound off'; }
   $('vsopt').addEventListener('click', function () { var m = $('vsmenu'); m.style.display = m.style.display === 'block' ? 'none' : 'block'; });
   $('vssnd').addEventListener('click', function () {
-    VS.o.sound = (VS.o.sound === 'y' && !vsv.muted) ? 'n' : 'y';
-    vsv.muted = VS.o.sound !== 'y'; vsStore(); vsSndLabel();
+    if (VS.aTap) { VS.aTap = false; vsa.muted = false; vsAudioPlay(); vsSndLabel(); return; }   // the phone wanted a tap before it would play sound
+    VS.o.sound = VS.o.sound === 'y' ? 'n' : 'y';
+    vsa.muted = VS.o.sound !== 'y';
+    if (!VS.aList) vsv.muted = VS.o.sound !== 'y';
+    if (VS.o.sound === 'y') vsAudioPlay();
+    vsStore(); vsSndLabel();
   });
   $('vspp').addEventListener('click', function () {
+    if (VS.isImg) { VS.paused = !VS.paused; $('vspp').textContent = VS.paused ? 'Play' : 'Pause'; return; }
     if (vsv.paused) { var p = vsv.play(); if (p && p.catch) p.catch(function () {}); $('vspp').textContent = 'Pause'; }
     else { vsv.pause(); $('vspp').textContent = 'Play'; }
   });
