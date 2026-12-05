@@ -2339,6 +2339,7 @@ body.gaming #spd,body.gaming #pace,body.gaming #pacehud,body.gaming #pacetxt,bod
   var vsEl = $('vs'), vsv = $('vsv'), vsimg = $('vsimg');
   var vsa = document.createElement('audio');
   vsa.preload = 'auto'; vsa.style.display = 'none'; vsEl.appendChild(vsa);
+  var VS_BATCH = 12;                              // videos collected before they are shuffled and shown
   var VQ = 'site:v.redd.it OR site:redgifs.com OR site:streamable.com OR site:gfycat.com';
   var GQ = 'url:gif OR url:gifv';
 
@@ -2391,6 +2392,7 @@ body.gaming #spd,body.gaming #pace,body.gaming #pacehud,body.gaming #pacetxt,bod
       if (VS.seen[id]) return;
       VS.seen[id] = 1; q.push(it); added++;
     });
+    if (added) shuffleArr(q);                    // don't keep Reddit's sort order inside a subreddit
     return added;
   }
   function vsFetchSub(sub) {
@@ -2472,10 +2474,11 @@ body.gaming #spd,body.gaming #pace,body.gaming #pacehud,body.gaming #pacetxt,bod
       var cand = (ready.length ? ready : live).filter(function (x) { return x !== lastSub; });
       if (!cand.length) cand = ready.length ? ready : live;
       var sub = cand[Math.floor(Math.random() * cand.length)], q = VS.q[sub] || (VS.q[sub] = []);
-      if (q.length) { VS.pool.push(q.shift()); lastSub = sub; vsWake(); return one(); }
+      if (q.length) { VS.pool.push(q.shift()); lastSub = sub; return one(); }
       return vsFetchSub(sub).then(one, one);
     }
-    VS.busy = one().then(function () { VS.busy = null; vsDone(); }, function () { VS.busy = null; vsDone(); });
+    function finish() { shuffleArr(VS.pool); VS.busy = null; vsDone(); }   // shuffle the whole batch before anything is shown
+    VS.busy = one().then(finish, finish);
     return VS.busy;
   }
   function vsDone() {
@@ -2671,14 +2674,14 @@ body.gaming #spd,body.gaming #pace,body.gaming #pacehud,body.gaming #pacetxt,bod
     if (!VS.pool.length) {
       vsMsg('Finding videos...');
       VS.waiters.push(function () { if (VS.open) vsNext(); });
-      vsFill(4);
+      vsFill(VS_BATCH);
       return;
     }
     var it = VS.pool.shift();
     VS.hist.push(it); if (VS.hist.length > 60) { VS.hist.shift(); }
     VS.idx = VS.hist.length - 1;
     vsPlay(it);
-    if (VS.pool.length < 2) vsFill(4);
+    if (VS.pool.length < 3) vsFill(VS_BATCH);
   }
   function vsPrev() { if (VS.idx > 0) { VS.idx--; vsPlay(VS.hist[VS.idx]); } }
 
