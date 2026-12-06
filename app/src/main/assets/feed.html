@@ -546,7 +546,7 @@ body.gaming #spd,body.gaming #pace,body.gaming #pacehud,body.gaming #pacetxt,bod
     return out;
   }
 
-  function pics(d) {
+  function pics(d, maxPics) {
     // a crosspost carries its pictures in the original post
     if (d.crosspost_parent_list && d.crosspost_parent_list.length && !d.preview && !d.is_gallery) {
       var o = d.crosspost_parent_list[0], c = {};
@@ -561,7 +561,7 @@ body.gaming #spd,body.gaming #pace,body.gaming #pacehud,body.gaming #pacetxt,bod
       if (d.is_gallery && d.media_metadata) {
         var items = (d.gallery_data && d.gallery_data.items) || [];
         total = items.length;
-        items.slice(0, 6).forEach(function (it) {
+        items.slice(0, maxPics || 6).forEach(function (it) {
           var m = d.media_metadata[it.media_id];
           if (!m || m.status !== 'valid' || !m.s) return;
           var arr = (m.p || []).map(function (x) { return { u: x.u, w: x.x, h: x.y }; });
@@ -949,18 +949,47 @@ body.gaming #spd,body.gaming #pace,body.gaming #pacehud,body.gaming #pacetxt,bod
       return shFetch(sub, sort, SH.cursors[key] || null);
     }).then(function (res) {
       SH.cursors[key] = res.after || false;
-      var q = SH.q[sub] || (SH.q[sub] = []), added = 0;
+      var q = SH.q[sub] || (SH.q[sub] = []), added = 0, later = [];
       res.items.forEach(function (d) {
-        var info = pics(d);
-        if (info.video || info.total > 0 || info.album || !info.list.length) return;   // single pictures only
+        var info = pics(d, 30);
+        if (info.video) return;
+        if (info.total > 0 || info.album) {                        // an album: all its pictures, in order
+          if (info.list.length) {
+            var g = [];
+            info.list.forEach(function (u, i) {
+              var full = u.full || u.u;
+              if (SH.seen[full]) return;
+              SH.seen[full] = 1;
+              g.push({ u: u.u, full: full, title: (d.title || '') + ' (' + (i + 1) + '/' + info.list.length + ')', sub: sub });
+            });
+            if (g.length) { q.push({ group: g }); added++; }
+          } else if (info.album && d.url) later.push(d);           // no picture data here: read the album's page afterwards
+          return;
+        }
+        if (!info.list.length) return;
         var u = info.list[0], full = u.full || u.u;
         if (SH.seen[full]) return;
         SH.seen[full] = 1;
         q.push({ u: u.u, full: full, title: d.title || '', sub: sub });
         added++;
       });
+      // albums that need their web page read: at most 2 per fetch, so Reddit isn't asked too often
+      return later.slice(0, 2).reduce(function (chain, d) {
+        return chain.then(function () {
+          return albumImages(d.url, d.permalink).then(function (imgs) {
+            var g = [];
+            imgs.forEach(function (u, i) {
+              if (SH.seen[u.u]) return;
+              SH.seen[u.u] = 1;
+              g.push({ u: u.u, full: u.u, title: (d.title || '') + ' (' + (i + 1) + '/' + imgs.length + ')', sub: sub });
+            });
+            if (g.length) { q.push({ group: g }); added++; }
+          }, function () {});
+        });
+      }, Promise.resolve()).then(function () {
       shuffleArr(q);
       SH.fails[sub] = added ? 0 : (SH.fails[sub] || 0) + 0.5;
+      });
     }, function (e) {
       if (/HTTP (429|403)/.test((e && e.message) || '') || (e && (e.status === 429))) {
         SH.nextAt = Date.now() + 60000;
@@ -985,7 +1014,8 @@ body.gaming #spd,body.gaming #pace,body.gaming #pacehud,body.gaming #pacetxt,bod
       if (!sub) return Promise.resolve();
       var q = SH.q[sub] || (SH.q[sub] = []);
       if (q.length) {
-        SH.pool.push(q.shift());
+        var nx = q.shift();
+        if (nx.group) nx.group.forEach(function (x) { SH.pool.push(x); }); else SH.pool.push(nx);
         SH.recent.push(sub);
         if (SH.recent.length > 30) SH.recent.shift();
         shWake();
@@ -2127,6 +2157,7 @@ body.gaming #spd,body.gaming #pace,body.gaming #pacehud,body.gaming #pacetxt,bod
         var q = SH.q[sub] || (SH.q[sub] = []);
         if (q.length) {
           var it = q.shift();
+          if (it.group) { var rest = it.group.slice(1); it = it.group[0]; if (rest.length) q.unshift({ group: rest }); }   // an album: one picture at a time
           SH.hist.push(it); if (SH.hist.length > 200) SH.hist.shift();
           SH.idx = SH.hist.length - 1;
           shShow(it);
@@ -2339,7 +2370,6 @@ body.gaming #spd,body.gaming #pace,body.gaming #pacehud,body.gaming #pacetxt,bod
   var vsEl = $('vs'), vsv = $('vsv'), vsimg = $('vsimg');
   var vsa = document.createElement('audio');
   vsa.preload = 'auto'; vsa.style.display = 'none'; vsEl.appendChild(vsa);
-  var VS_BATCH = 12;                              // videos collected before they are shuffled and shown
   var VQ = 'site:v.redd.it OR site:redgifs.com OR site:streamable.com OR site:gfycat.com';
   var GQ = 'url:gif OR url:gifv';
 
@@ -2392,7 +2422,6 @@ body.gaming #spd,body.gaming #pace,body.gaming #pacehud,body.gaming #pacetxt,bod
       if (VS.seen[id]) return;
       VS.seen[id] = 1; q.push(it); added++;
     });
-    if (added) shuffleArr(q);                    // don't keep Reddit's sort order inside a subreddit
     return added;
   }
   function vsFetchSub(sub) {
@@ -2461,9 +2490,25 @@ body.gaming #spd,body.gaming #pace,body.gaming #pacehud,body.gaming #pacetxt,bod
       vsMsg('Finding videos...\nChecked ' + VS.stat.posts + ' posts, ' + VS.stat.found + ' with a video so far.');
   }
   function vsWake() { var w = VS.waiters; VS.waiters = []; w.forEach(function (f) { f(); }); }
+  // Subreddits come round like a shuffled deck of cards: every subreddit is used once before any is used again,
+  // and the same one never comes twice in a row. (Someone waiting for a video gets one that is already fetched.)
+  function vsPickSub(live, ready, urgent) {
+    if (urgent && ready.length) {
+      var r = ready.filter(function (x) { return x !== VS.lastSub; });
+      if (!r.length) r = ready;
+      return r[Math.floor(Math.random() * r.length)];
+    }
+    VS.deck = (VS.deck || []).filter(function (x) { return live.indexOf(x) >= 0; });
+    if (!VS.deck.length) {
+      VS.deck = live.slice(); shuffleArr(VS.deck);
+      var n = VS.deck.length;
+      if (n > 1 && VS.deck[n - 1] === VS.lastSub) { var t = VS.deck[0]; VS.deck[0] = VS.deck[n - 1]; VS.deck[n - 1] = t; }
+    }
+    return VS.deck.pop();
+  }
   function vsFill(target) {
     if (VS.busy) return VS.busy;
-    var tries = 0, lastSub = '';
+    var tries = 0;
     function one() {
       if (!VS.open || VS.pool.length >= target || tries++ >= 30) return Promise.resolve();
       if (VS.stat.found === 0 && VS.stat.fetches >= 12) return Promise.resolve();      // nothing after a dozen tries: stop and say why
@@ -2471,11 +2516,14 @@ body.gaming #spd,body.gaming #pace,body.gaming #pacehud,body.gaming #pacetxt,bod
       var live = VS.subs.filter(function (x) { return (VS.fails[x] || 0) < 3; });
       if (!live.length) return Promise.resolve();
       var ready = live.filter(function (x) { return (VS.q[x] || []).length > 0; });
-      var cand = (ready.length ? ready : live).filter(function (x) { return x !== lastSub; });
-      if (!cand.length) cand = ready.length ? ready : live;
-      var sub = cand[Math.floor(Math.random() * cand.length)], q = VS.q[sub] || (VS.q[sub] = []);
-      if (q.length) { VS.pool.push(q.shift()); lastSub = sub; vsWake(); return one(); }
-      return vsFetchSub(sub).then(one, one);
+      var sub = vsPickSub(live, ready, VS.waiters.length > 0 && !VS.pool.length), q = VS.q[sub] || (VS.q[sub] = []);
+      function take() {
+        var q2 = VS.q[sub] || [];
+        if (q2.length) { VS.pool.push(q2.shift()); VS.lastSub = sub; vsWake(); }
+        return one();
+      }
+      if (q.length) return take();
+      return vsFetchSub(sub).then(take, take);    // fetch it, then use its video right away so it keeps its turn
     }
     VS.busy = one().then(function () { VS.busy = null; vsDone(); }, function () { VS.busy = null; vsDone(); });
     return VS.busy;
@@ -2673,14 +2721,14 @@ body.gaming #spd,body.gaming #pace,body.gaming #pacehud,body.gaming #pacetxt,bod
     if (!VS.pool.length) {
       vsMsg('Finding videos...');
       VS.waiters.push(function () { if (VS.open) vsNext(); });
-      vsFill(VS_BATCH);
+      vsFill(4);
       return;
     }
-    var it = VS.pool.splice(Math.floor(Math.random() * VS.pool.length), 1)[0];   // random pick from the batch
+    var it = VS.pool.shift();
     VS.hist.push(it); if (VS.hist.length > 60) { VS.hist.shift(); }
     VS.idx = VS.hist.length - 1;
     vsPlay(it);
-    if (VS.pool.length < 3) vsFill(VS_BATCH);
+    if (VS.pool.length < 2) vsFill(4);
   }
   function vsPrev() { if (VS.idx > 0) { VS.idx--; vsPlay(VS.hist[VS.idx]); } }
 
@@ -2688,7 +2736,7 @@ body.gaming #spd,body.gaming #pace,body.gaming #pacehud,body.gaming #pacetxt,bod
   function vsStart() {
     $('vspanel').style.display = 'none';
     if (!VS.subs.length) { vsPanel(); $('vsnote').textContent = 'Add at least one subreddit.'; return; }
-    VS.pool = []; VS.hist = []; VS.idx = -1; VS.q = {}; VS.cursors = {}; VS.seen = {}; VS.fails = {}; VS.plain = {}; VS.sPosts = {}; VS.sMiss = {};
+    VS.deck = []; VS.lastSub = ''; VS.pool = []; VS.hist = []; VS.idx = -1; VS.q = {}; VS.cursors = {}; VS.seen = {}; VS.fails = {}; VS.plain = {}; VS.sPosts = {}; VS.sMiss = {};
     VS.busy = null; VS.waiters = [];
     VS.stat = { fetches: 0, posts: 0, found: 0 }; VS.lastErr = ''; VS.failStreak = 0; VS.rl = 0; clearInterval(VS.rlT);
     dbg('videos: start, subreddits = ' + VS.subs.join(', ') + ', options = ' + JSON.stringify(VS.o));
