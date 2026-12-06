@@ -2508,7 +2508,7 @@ body.gaming #spd,body.gaming #pace,body.gaming #pacehud,body.gaming #pacetxt,bod
   }
   function vsFill(target) {
     if (VS.busy) return VS.busy;
-    var tries = 0;
+    var tries = 0, fetched = false;
     function one() {
       if (!VS.open || VS.pool.length >= target || tries++ >= 30) return Promise.resolve();
       if (VS.stat.found === 0 && VS.stat.fetches >= 12) return Promise.resolve();      // nothing after a dozen tries: stop and say why
@@ -2516,13 +2516,23 @@ body.gaming #spd,body.gaming #pace,body.gaming #pacehud,body.gaming #pacetxt,bod
       var live = VS.subs.filter(function (x) { return (VS.fails[x] || 0) < 3; });
       if (!live.length) return Promise.resolve();
       var ready = live.filter(function (x) { return (VS.q[x] || []).length > 0; });
-      var sub = vsPickSub(live, ready, VS.waiters.length > 0 && !VS.pool.length), q = VS.q[sub] || (VS.q[sub] = []);
+      var sub = vsPickSub(live, ready, VS.waiters.length > 0 && !VS.pool.length);
+      if (!(VS.q[sub] || []).length && fetched && VS.pool.length) {
+        // Reddit gets at most ONE request per refill (asking more often gets us cut off with HTTP 429):
+        // after that, only subreddits that already have videos are used, and the unfetched one keeps its turn
+        VS.deck.push(sub);
+        var alt = ready.filter(function (x) { return x !== VS.lastSub; });
+        if (!alt.length) return Promise.resolve();
+        sub = alt[Math.floor(Math.random() * alt.length)];
+      }
+      var q = VS.q[sub] || (VS.q[sub] = []);
       function take() {
         var q2 = VS.q[sub] || [];
         if (q2.length) { VS.pool.push(q2.shift()); VS.lastSub = sub; vsWake(); }
         return one();
       }
       if (q.length) return take();
+      fetched = true;
       return vsFetchSub(sub).then(take, take);    // fetch it, then use its video right away so it keeps its turn
     }
     VS.busy = one().then(function () { VS.busy = null; vsDone(); }, function () { VS.busy = null; vsDone(); });
